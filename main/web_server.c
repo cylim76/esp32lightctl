@@ -567,6 +567,8 @@ static esp_err_t status_get(httpd_req_t *req)
     cJSON *slots = cJSON_AddArrayToObject(ir_json, "slots");
     for (int i = 0; i < IR_CODE_SLOT_COUNT; ++i) {
         cJSON *slot = cJSON_CreateObject();
+        cJSON_AddNumberToObject(slot, "index", i);
+        cJSON_AddStringToObject(slot, "purpose", ir_slot_name(i));
         cJSON_AddBoolToObject(slot, "saved", ir.code_saved[i]);
         cJSON_AddNumberToObject(slot, "duration_count", ir.duration_count[i]);
         cJSON_AddNumberToObject(slot, "carrier_hz", ir.carrier_hz[i]);
@@ -870,7 +872,11 @@ static esp_err_t extensions_get(httpd_req_t *req)
     cJSON *rainmaker = cJSON_AddObjectToObject(root, "rainmaker");
     cJSON_AddBoolToObject(rainmaker, "claimed", snapshot.rainmaker.claimed);
     cJSON_AddBoolToObject(rainmaker, "mapping_in_progress", snapshot.rainmaker.mapping_in_progress);
+    cJSON_AddBoolToObject(rainmaker, "onboarding_active", snapshot.rainmaker.onboarding_active);
     cJSON_AddStringToObject(rainmaker, "node_id", snapshot.rainmaker.node_id);
+    cJSON_AddStringToObject(rainmaker, "onboarding_service_name",
+                            snapshot.rainmaker.onboarding_service_name);
+    cJSON_AddStringToObject(rainmaker, "onboarding_pop", snapshot.rainmaker.onboarding_pop);
 
     cJSON *bh = cJSON_AddObjectToObject(root, "bh1750");
     cJSON_AddNumberToObject(bh, "lux", snapshot.bh1750.lux);
@@ -1061,6 +1067,43 @@ static esp_err_t rainmaker_mapping_post(httpd_req_t *req)
         send_json_error(req, "502 Bad Gateway", esp_err_to_name(err));
 }
 
+static void rainmaker_onboarding_task(void *arg)
+{
+    (void)arg;
+    vTaskDelay(pdMS_TO_TICKS(750));
+    esp_err_t err = extension_manager_start_rainmaker_onboarding();
+    if (err != ESP_OK) {
+        diagnostics_set_error(TAG, "RainMaker onboarding start failed: %s",
+                              esp_err_to_name(err));
+    }
+    vTaskDelete(NULL);
+}
+
+static esp_err_t rainmaker_onboarding_post(httpd_req_t *req)
+{
+    if (!backup_authorized(req)) return ESP_OK;
+    extension_manager_snapshot_t snapshot;
+    extension_manager_get_snapshot(&snapshot);
+    if (!snapshot.modules[EXTENSION_MODULE_RAINMAKER].included) {
+        return send_json_error(req, "409 Conflict", "RainMaker is not included");
+    }
+    if (!snapshot.modules[EXTENSION_MODULE_RAINMAKER].running) {
+        return send_json_error(req, "409 Conflict", "RainMaker is not running");
+    }
+    if (snapshot.rainmaker.claimed) {
+        return send_json_error(req, "409 Conflict", "RainMaker account is already mapped");
+    }
+    if (snapshot.rainmaker.onboarding_active) {
+        return httpd_resp_sendstr(req,
+            "{\"ok\":true,\"message\":\"RainMaker BLE onboarding is already active\"}");
+    }
+    if (xTaskCreate(rainmaker_onboarding_task, "rmaker_onboard", 4096, NULL, 4, NULL) != pdPASS) {
+        return send_json_error(req, "503 Service Unavailable", "Unable to allocate onboarding task");
+    }
+    return httpd_resp_sendstr(req,
+        "{\"ok\":true,\"message\":\"BLE onboarding will start; local Web may disconnect temporarily\"}");
+}
+
 #if LIGHTGW_HAS_ZIGBEE
 static esp_err_t pair_post(httpd_req_t *req)
 {
@@ -1101,11 +1144,15 @@ static esp_err_t ir_learn_post(httpd_req_t *req)
     cJSON *slot = j ? cJSON_GetObjectItem(j, "slot") : NULL;
     if (!cJSON_IsNumber(slot) || slot->valuedouble != slot->valueint || slot->valueint < 0 || slot->valueint >= IR_CODE_SLOT_COUNT) {
         cJSON_Delete(j);
-        return send_json_error(req, "400 Bad Request", "slot must be 0 or 1");
+        return send_json_error(req, "400 Bad Request", "slot must be 0..3");
     }
+    uint8_t selected = slot->valueint;
     esp_err_t err = ir_manager_start_learning(slot->valueint);
     cJSON_Delete(j);
-    return err == ESP_OK ? httpd_resp_sendstr(req, "{\"ok\":true,\"message\":\"Press the explicit OFF key three times\"}") :
+    const char *message = selected < IR_OFF_CODE_SLOT_COUNT ?
+        "{\"ok\":true,\"message\":\"Press the explicit OFF key three times\"}" :
+        "{\"ok\":true,\"message\":\"Press the selected full-state ON scene key three times\"}";
+    return err == ESP_OK ? httpd_resp_sendstr(req, message) :
                            send_json_error(req, "409 Conflict", esp_err_to_name(err));
 }
 
@@ -1137,15 +1184,25 @@ static esp_err_t ir_send_post(httpd_req_t *req)
     cJSON *mask = j ? cJSON_GetObjectItem(j, "slot_mask") : NULL;
     cJSON *repeats = j ? cJSON_GetObjectItem(j, "repeats") : NULL;
     if (!cJSON_IsNumber(mask) || !cJSON_IsNumber(repeats) || mask->valuedouble != mask->valueint ||
-        repeats->valuedouble != repeats->valueint || mask->valueint < 1 || mask->valueint > 3 ||
+        repeats->valuedouble != repeats->valueint ||
+        (mask->valueint != 1 && mask->valueint != 2 && mask->valueint != 3 &&
+         mask->valueint != IR_COOL_ON_SLOT_MASK && mask->valueint != IR_HEAT_ON_SLOT_MASK) ||
         repeats->valueint < 1 || repeats->valueint > 2) {
         cJSON_Delete(j);
-        return send_json_error(req, "400 Bad Request", "slot_mask must be 1..3 and repeats 1..2");
+        return send_json_error(req, "400 Bad Request", "invalid OFF group or manual ON scene");
     }
-    schedule_target_t target = mask->valueint == 1 ? SCHEDULE_TARGET_AC_1 :
-                               mask->valueint == 2 ? SCHEDULE_TARGET_AC_2 : SCHEDULE_TARGET_AC_GROUP;
     uint32_t command_id = 0;
-    esp_err_t err = device_control_submit_target_repeated(target, repeats->valueint, "web_ir", &command_id);
+    esp_err_t err;
+    if (mask->valueint == IR_COOL_ON_SLOT_MASK || mask->valueint == IR_HEAT_ON_SLOT_MASK) {
+        err = repeats->valueint == 1 ?
+            device_control_submit_ir_scene(mask->valueint == IR_COOL_ON_SLOT_MASK ?
+                                           IR_SLOT_COOL_ON : IR_SLOT_HEAT_ON,
+                                           "web_ir_scene", &command_id) : ESP_ERR_INVALID_ARG;
+    } else {
+        schedule_target_t target = mask->valueint == 1 ? SCHEDULE_TARGET_AC_1 :
+                                   mask->valueint == 2 ? SCHEDULE_TARGET_AC_2 : SCHEDULE_TARGET_AC_GROUP;
+        err = device_control_submit_target_repeated(target, repeats->valueint, "web_ir_off", &command_id);
+    }
     cJSON_Delete(j);
     return err == ESP_OK ? send_command_accepted(req, command_id) :
                            send_json_error(req, "409 Conflict", esp_err_to_name(err));
@@ -1306,8 +1363,9 @@ static esp_err_t schedule_post(httpd_req_t *req)
 
 esp_err_t web_server_start(void)
 {
+    enum { WEB_MAX_URI_HANDLERS = 40 };
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
-    cfg.max_uri_handlers = 32;
+    cfg.max_uri_handlers = WEB_MAX_URI_HANDLERS;
     cfg.stack_size = 8192;
     ESP_RETURN_ON_ERROR(httpd_start(&s_server, &cfg), TAG, "HTTP server start");
     const httpd_uri_t handlers[] = {
@@ -1332,6 +1390,7 @@ esp_err_t web_server_start(void)
         {.uri = "/api/extensions/bh1750/calibrate", .method = HTTP_POST, .handler = bh1750_calibrate_post},
         {.uri = "/api/extensions/sht31/config", .method = HTTP_POST, .handler = sht31_config_post},
         {.uri = "/api/extensions/rainmaker/map", .method = HTTP_POST, .handler = rainmaker_mapping_post},
+        {.uri = "/api/extensions/rainmaker/onboard", .method = HTTP_POST, .handler = rainmaker_onboarding_post},
 #if LIGHTGW_HAS_ZIGBEE
         {.uri = "/api/pair", .method = HTTP_POST, .handler = pair_post},
         {.uri = "/api/zigbee/diagnostic-read", .method = HTTP_POST, .handler = zigbee_diagnostic_read_post},
@@ -1352,8 +1411,19 @@ esp_err_t web_server_start(void)
         {.uri = "/api/ir/send", .method = HTTP_POST, .handler = ir_send_post},
 #endif
     };
+    _Static_assert(sizeof(handlers) / sizeof(handlers[0]) <= WEB_MAX_URI_HANDLERS,
+                   "Increase WEB_MAX_URI_HANDLERS for the registered Web API routes");
     for (size_t i = 0; i < sizeof(handlers) / sizeof(handlers[0]); ++i) {
-        ESP_RETURN_ON_ERROR(httpd_register_uri_handler(s_server, &handlers[i]), TAG, "register URI");
+        esp_err_t err = httpd_register_uri_handler(s_server, &handlers[i]);
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "URI registration failed at %u/%u (%s %s): %s",
+                     (unsigned)(i + 1), (unsigned)(sizeof(handlers) / sizeof(handlers[0])),
+                     handlers[i].method == HTTP_GET ? "GET" : "POST", handlers[i].uri,
+                     esp_err_to_name(err));
+            httpd_stop(s_server);
+            s_server = NULL;
+            return err;
+        }
     }
     return ESP_OK;
 }

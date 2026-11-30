@@ -1,8 +1,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "app_config.h"
 #include "auth_password.h"
 #include "device_state.h"
+#include "ir_control_policy.h"
+#include "ir_learning_policy.h"
+#include "ir_types.h"
 #include "backup_integrity.h"
 #include "bh1750_protocol.h"
 #include "freertos/FreeRTOS.h"
@@ -483,6 +487,40 @@ static void test_sht31_crc_and_decode(void)
     CHECK(!sht31_protocol_decode(frame, &temperature, &humidity));
 }
 
+static void test_esp32c6_rmt_rx_filter_contract(void)
+{
+    /* ESP32-C6's 80 MHz RMT glitch-filter counter is limited to 255 ticks.
+       The production threshold must remain below the observed 3187 ns limit. */
+    CHECK(APP_IR_RX_MIN_PULSE_NS > 0);
+    CHECK(APP_IR_RX_MIN_PULSE_NS <= 3000);
+    CHECK(APP_IR_RX_END_GAP_NS > APP_IR_RX_MIN_PULSE_NS);
+}
+
+static void test_ir_manual_scene_and_scheduler_safety_policy(void)
+{
+    CHECK(IR_ACTIVE_OFF_CODE_SLOT_COUNT == 1);
+    CHECK(IR_SLOT_AC1_OFF == 0);
+    CHECK(IR_SLOT_COOL_ON != IR_SLOT_AC1_OFF && IR_SLOT_HEAT_ON != IR_SLOT_AC1_OFF);
+    CHECK(ir_control_policy_off_mask(SCHEDULE_TARGET_AC_1) == (1U << IR_SLOT_AC1_OFF));
+    CHECK(ir_control_policy_off_mask(SCHEDULE_TARGET_AC_2) == (1U << IR_SLOT_AC1_OFF));
+    CHECK(ir_control_policy_off_mask(SCHEDULE_TARGET_AC_GROUP) == (1U << IR_SLOT_AC1_OFF));
+    CHECK(ir_control_policy_off_mask(SCHEDULE_TARGET_LIGHT_ALL) == 0);
+    CHECK(!ir_control_policy_manual_scene_slot(IR_SLOT_AC1_OFF));
+    CHECK(ir_control_policy_manual_scene_slot(IR_SLOT_COOL_ON));
+    CHECK(ir_control_policy_manual_scene_slot(IR_SLOT_HEAT_ON));
+}
+
+static void test_ir_learning_ignores_interleaved_partial_frames(void)
+{
+    ir_code_t raw = {.protocol = IR_PROTOCOL_RAW, .duration_count = 81};
+    ir_code_t lg = {.protocol = IR_PROTOCOL_LG_LIKE_28, .duration_count = 59};
+    ir_code_t lg_repeat = {.protocol = IR_PROTOCOL_LG_LIKE_28, .duration_count = 59};
+    CHECK(ir_learning_policy_classify(&raw, &lg, false) ==
+          IR_LEARNING_SAMPLE_REPLACE_REFERENCE);
+    CHECK(ir_learning_policy_classify(&lg, &raw, false) == IR_LEARNING_SAMPLE_IGNORE);
+    CHECK(ir_learning_policy_classify(&lg, &lg_repeat, true) == IR_LEARNING_SAMPLE_MATCH);
+}
+
 static void test_rainmaker_control_policy(void)
 {
     bool on = true;
@@ -527,6 +565,9 @@ void app_main(void)
     RUN(test_backup_sha256_and_tamper_detection);
     RUN(test_bh1750_decode_validation_and_filter);
     RUN(test_sht31_crc_and_decode);
+    RUN(test_esp32c6_rmt_rx_filter_contract);
+    RUN(test_ir_manual_scene_and_scheduler_safety_policy);
+    RUN(test_ir_learning_ignores_interleaved_partial_frames);
     RUN(test_rainmaker_control_policy);
     printf("PHASE_A_C_TEST SUMMARY PASS: %u tests\n", s_passed);
     for (;;) vTaskDelay(portMAX_DELAY);

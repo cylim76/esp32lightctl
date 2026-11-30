@@ -51,7 +51,10 @@
 #define APP_IR_RESOLUTION_HZ           1000000
 #define APP_IR_DEFAULT_CARRIER_HZ      38000
 #define APP_IR_DEFAULT_DUTY_PERCENT    33
-#define APP_IR_RX_MIN_PULSE_NS         80000
+/* ESP32-C6 RMT RX glitch filtering uses the 80 MHz source clock and accepts
+ * at most 255 filter ticks (about 3.187 us). Keep this below 3 us; normal
+ * demodulated IR marks/spaces are hundreds of microseconds long. */
+#define APP_IR_RX_MIN_PULSE_NS         2000
 #define APP_IR_RX_END_GAP_NS           25000000
 #define APP_IR_MAX_DURATIONS           1024
 #define APP_IR_MAX_FRAME_US            300000

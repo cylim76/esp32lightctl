@@ -70,7 +70,11 @@ void app_main(void)
 #if LIGHTGW_HAS_SCHEDULER
     ESP_ERROR_CHECK(scheduler_start());
 #endif
-    ESP_ERROR_CHECK(web_server_start());
+    err = web_server_start();
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "Web server disabled after startup error: %s; local control services remain running",
+                 esp_err_to_name(err));
+    }
     diagnostics_record_memory_event("startup_complete");
     ESP_LOGI(TAG, "ESP32-C6 standalone light gateway Stage %d variant %s started",
              LIGHTGW_STAGE, LIGHTGW_VARIANT_NAME);

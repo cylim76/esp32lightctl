@@ -7,8 +7,23 @@
 
 #define IR_CODE_MAGIC          0x49524335UL
 #define IR_CODE_VERSION        1
-#define IR_CODE_SLOT_COUNT     2
+#define IR_OFF_CODE_SLOT_COUNT 2
+#define IR_ACTIVE_OFF_CODE_SLOT_COUNT 1
+#define IR_ON_SCENE_SLOT_COUNT 2
+#define IR_CODE_SLOT_COUNT     (IR_OFF_CODE_SLOT_COUNT + IR_ON_SCENE_SLOT_COUNT)
 #define IR_CAPTURE_REQUIRED    3
+
+typedef enum {
+    IR_SLOT_AC1_OFF = 0,
+    IR_SLOT_AC2_OFF,
+    IR_SLOT_COOL_ON,
+    IR_SLOT_HEAT_ON,
+} ir_code_slot_t;
+
+#define IR_OFF_SLOT_MASK      ((1U << IR_SLOT_AC1_OFF) | (1U << IR_SLOT_AC2_OFF))
+#define IR_COOL_ON_SLOT_MASK  (1U << IR_SLOT_COOL_ON)
+#define IR_HEAT_ON_SLOT_MASK  (1U << IR_SLOT_HEAT_ON)
+#define IR_ALL_SLOT_MASK      ((1U << IR_CODE_SLOT_COUNT) - 1U)
 
 typedef enum {
     IR_PROTOCOL_RAW = 0,
@@ -46,3 +61,4 @@ typedef struct {
 } ir_schedule_t;
 
 const char *ir_protocol_name(ir_protocol_t protocol);
+const char *ir_slot_name(uint8_t slot);

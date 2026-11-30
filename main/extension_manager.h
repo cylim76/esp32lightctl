@@ -59,7 +59,10 @@ typedef struct {
 typedef struct {
     bool claimed;
     bool mapping_in_progress;
+    bool onboarding_active;
     char node_id[40];
+    char onboarding_service_name[20];
+    char onboarding_pop[16];
 } extension_rainmaker_view_t;
 
 typedef struct {
@@ -94,6 +97,7 @@ esp_err_t extension_manager_set_bh1750_config(const extension_bh1750_view_t *con
 esp_err_t extension_manager_record_bh1750_calibration(uint8_t scene);
 esp_err_t extension_manager_set_sht31_config(uint16_t sample_period_seconds);
 esp_err_t extension_manager_start_rainmaker_mapping(char *user_id, char *secret_key);
+esp_err_t extension_manager_start_rainmaker_onboarding(void);
 esp_err_t extension_manager_get_backup_config(extension_backup_config_t *config);
 esp_err_t extension_manager_apply_backup_config(const extension_backup_config_t *config,
                                                 size_t *applied, size_t *skipped,

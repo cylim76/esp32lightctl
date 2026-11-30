@@ -20,6 +20,7 @@ python tests\test_time_manager_contract.py || exit /b 1
 python tests\test_zigbee_startup_contract.py || exit /b 1
 python tests\test_zigbee_migration_contract.py || exit /b 1
 python tests\test_backup_restore.py || exit /b 1
+python tests\test_ir_scene_contract.py || exit /b 1
 python tests\test_ci_workflow.py || exit /b 1
 python tests\test_delivery_docs.py || exit /b 1
 python tests\test_extension_runtime_contract.py || exit /b 1

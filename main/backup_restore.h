@@ -4,7 +4,8 @@
 #include <stddef.h>
 #include "esp_err.h"
 
-#define BACKUP_FORMAT_VERSION 1
+#define BACKUP_FORMAT_VERSION 2
+#define BACKUP_MIN_SUPPORTED_FORMAT_VERSION 1
 #define BACKUP_MAX_FILE_BYTES (48U * 1024U)
 #define BACKUP_IMPORT_TOKEN_LENGTH 64
 

@@ -51,9 +51,9 @@ assert "SHT31_EXTENSION_HISTORY_COUNT" in sht
 # claiming a single BH1750 identifies a particular light or an AC state.
 for label in ("当前固件不包含", "用户已启用", "运行中", "最近错误"):
     assert label in page
-assert "整体环境光照异常" in page
-assert "不代表空调实际状态" in page
-assert "编译成功不等于云端功能可用" in page
+assert "整体环境亮度异常" in page
+assert "开始 App 添加设备" in page
+assert "App 添加模式已开启" in page
 
 # The operation page uses device uptime timestamps, not the browser clock, to
 # show sample freshness and continues advancing the age between API polls.

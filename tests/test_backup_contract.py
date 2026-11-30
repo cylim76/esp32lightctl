@@ -20,11 +20,14 @@ required_source = [
     '"admin_password"',
     '"rainmaker_credentials"',
     '"explicit_off_only"',
+    '"explicit_off_and_manual_full_state_on_scenes"',
+    '"on_scene_codes"',
     "extension_manager_get_backup_config",
     "extension_manager_apply_backup_config",
     '"calibration_lux"',
     '"sample_period_seconds"',
     "backup_transaction_v1_t",
+    "backup_transaction_v2_t",
 ]
 for marker in required_source:
     assert marker in source, marker

@@ -8,6 +8,8 @@ idf_component_register(
         "../../../main/scheduler_persistence.c"
         "../../../main/backup_integrity.c"
         "../../../main/auth_password.c"
+        "../../../main/ir_control_policy.c"
+        "../../../main/ir_learning_policy.c"
         "../../../extensions/bh1750/bh1750_protocol.c"
         "../../../extensions/sht31/sht31_protocol.c"
         "../../../extensions/rainmaker/rainmaker_control_policy.c"

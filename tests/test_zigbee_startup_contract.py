@@ -30,9 +30,9 @@ assert "queue_read(" in diag_body
 assert "esp_zb_zcl_on_off_cmd_req" not in diag_body
 assert "zigbee_manager_diagnostic_read" in header
 assert '"/api/zigbee/diagnostic-read"' in web
-assert "b.textContent='刷新'" in page
+assert "b.innerHTML='<svg" in page
 assert "b.className='channel-refresh'" in page
-assert "只读刷新端点状态，不会开关灯" in page
+assert "刷新开关状态（只读，不会开关灯）" in page
 assert "stage>=3&&isD1&&(d.onoff_server_endpoints||[]).length" in page
 assert "const names=['出口','企划','会议室']" in page
 assert "scheduleTargets=['出口照明','企划照明','会议室照明'" in page
@@ -45,9 +45,9 @@ assert "turn-off${knownOff?' state-active':''}" in page
 assert ".turn-on.state-active" in page and ".turn-off.state-active" in page
 assert "on.onclick=()=>setSwitch(d.short,i,true)" in page
 assert "off.onclick=()=>setSwitch(d.short,i,false)" in page
-assert 'class="channel-state ${statusClass}"' in page or 'class="channel-state ${statusClass}" title=' in page
+assert 'group.className=`channel-control ${statusClass}`' in page
 assert "x.display_valid?x.display_state:-1" in page
-assert "x.read_pending?'刷新中':'未知'" in page
+assert "x.read_pending?'正在刷新':'状态未知'" in page
 assert 'id="zigbeeDeviceDiagnostics"' in page
 assert "`${names[channel]}${on?'开启':'关闭'}`" in page
 assert 'id="scheduleCards"' in page
@@ -70,10 +70,10 @@ assert "schedule-time-dot.disabled" in page
 assert 'id="operationLux"' in page and 'id="operationClimate"' in page
 assert 'id="zigbeePairActions"' in page
 assert "开放 Zigbee 配对 180 秒" in page
-assert ">全部关闭</button>" in page
-assert "确认执行全部关闭？" in page
-assert ">全部开启</button>" in page
-assert 'grid-template-columns:2fr 1fr' in page
+assert "确认关闭全部照明？" not in page
+assert '>全关</button>' in page
+assert '>全开</button>' in page
+assert '.device-control-body{display:grid;grid-template-columns:minmax(0,1fr)' in page
 assert '"/api/all-on"' in web
 assert "确认同时开启三个照明回路" not in page
 assert 'device_control_submit_target_state(SCHEDULE_TARGET_LIGHT_ALL, true' in web

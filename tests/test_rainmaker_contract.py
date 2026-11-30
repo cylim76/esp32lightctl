@@ -16,8 +16,8 @@ page = read("main/web/index.html")
 manifest = read("extensions/rainmaker/idf_component.yml")
 
 checks = {
-    "SDK pinned for IDF 5.5.1": 'esp_rainmaker: "=1.17.0"' in manifest
-                                   and 'version: "=5.5.1"' in manifest,
+    "SDK supports compatible IDF 5.5.x": 'esp_rainmaker: "=1.17.0"' in manifest
+                                          and 'version: ">=5.5.1,<5.6"' in manifest,
     "real node lifecycle": "esp_rmaker_node_init" in extension
                            and "esp_rmaker_start()" in extension,
     "self claim and MQTT events": "RMAKER_EVENT_CLAIM_FAILED" in extension
@@ -39,7 +39,8 @@ checks = {
     "AC state not fabricated": "air-conditioner physical state unknown" in extension,
     "environment reporting": all(token in extension for token in
                                   ("esp.param.lux", "ESP_RMAKER_DEF_TEMPERATURE_NAME", "Humidity")),
-    "local Web warning": "HTTP 无 TLS" in page and "可信本地网络" in page,
+    "local Web is not exposed by RainMaker": "esp_http_server" not in extension
+                                              and "submit_target" in extension,
     "controlled disable documented in code": "controlled reboot required" in extension,
 }
 

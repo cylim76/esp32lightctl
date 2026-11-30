@@ -1,4 +1,5 @@
 #include "ir_manager.h"
+#include "ir_learning_policy.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -111,18 +112,25 @@ static void learning_task(void *arg)
     unsigned attempts = 0;
     while (err == ESP_OK && stable < IR_CAPTURE_REQUIRED && attempts < IR_LEARN_MAX_ATTEMPTS) {
         attempts++;
-        ESP_LOGI(TAG, "Learning slot %u: press the explicit LG OFF key (capture %u/%u, attempt %u/%u)",
-                 slot + 1, stable + 1, IR_CAPTURE_REQUIRED, attempts, IR_LEARN_MAX_ATTEMPTS);
+        ESP_LOGI(TAG, "Learning slot %u (%s): press the requested remote key (capture %u/%u, attempt %u/%u)",
+                 slot + 1, ir_slot_name(slot), stable + 1, IR_CAPTURE_REQUIRED, attempts, IR_LEARN_MAX_ATTEMPTS);
         err = ir_receiver_capture(sample, IR_CAPTURE_TIMEOUT_MS);
         if (err != ESP_OK) break;
         diagnostics_record_memory_event("ir_learn_capture");
-        if (stable == 0 || !codes_similar(average, sample)) {
-            if (stable) ESP_LOGW(TAG, "Capture differs from prior samples; stability count restarted");
+        bool similar = stable > 0 && codes_similar(average, sample);
+        ir_learning_sample_action_t action = stable == 0 ? IR_LEARNING_SAMPLE_REPLACE_REFERENCE :
+                                                           ir_learning_policy_classify(average, sample, similar);
+        if (action == IR_LEARNING_SAMPLE_REPLACE_REFERENCE) {
+            if (stable) ESP_LOGW(TAG, "Capture differs; using the higher/equal quality frame as a new reference");
             *average = *sample;
             stable = 1;
-        } else {
+        } else if (action == IR_LEARNING_SAMPLE_MATCH) {
             average_code(average, sample, stable);
             stable++;
+        } else {
+            ESP_LOGW(TAG, "Ignoring lower-quality interleaved frame: protocol=%s durations=%u; stable=%u/%u",
+                     ir_protocol_name((ir_protocol_t)sample->protocol), sample->duration_count,
+                     stable, IR_CAPTURE_REQUIRED);
         }
         portENTER_CRITICAL(&s_lock);
         s_status.stable_captures = stable;
@@ -355,12 +363,19 @@ esp_err_t ir_manager_submit_send(uint8_t slot_mask, uint8_t repeats, const char 
                                  uint32_t *task_id)
 {
     if (!task_id) return ESP_ERR_INVALID_ARG;
-    if (!s_tx_queue || !(slot_mask & 0x03U) || (slot_mask & ~0x03U) || repeats < 1 || repeats > 2) {
+    if (!s_tx_queue || !(slot_mask & IR_ALL_SLOT_MASK) || (slot_mask & ~IR_ALL_SLOT_MASK) ||
+        repeats < 1 || repeats > 2) {
         return ESP_ERR_INVALID_ARG;
     }
+    uint8_t available_mask = 0;
     for (uint8_t slot = 0; slot < IR_CODE_SLOT_COUNT; ++slot) {
-        if ((slot_mask & (1U << slot)) && !ir_storage_code_exists(slot)) return ESP_ERR_NOT_FOUND;
+        if ((slot_mask & (1U << slot)) && ir_storage_code_exists(slot)) available_mask |= 1U << slot;
     }
+    /* A group OFF is allowed to use whichever explicit OFF codes are saved. A
+     * single-slot scene still fails closed when its learned code is absent. */
+    if (!available_mask) return ESP_ERR_NOT_FOUND;
+    if ((slot_mask & ~IR_OFF_SLOT_MASK) && available_mask != slot_mask) return ESP_ERR_NOT_FOUND;
+    slot_mask = available_mask;
     portENTER_CRITICAL(&s_lock);
     bool learning = s_status.learning;
     portEXIT_CRITICAL(&s_lock);

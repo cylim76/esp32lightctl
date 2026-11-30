@@ -10,6 +10,7 @@
 #include "backup_integrity.h"
 #include "cJSON.h"
 #include "diagnostics.h"
+#include "esp_check.h"
 #include "esp_crc.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -28,21 +29,34 @@
 #endif
 #include "ir_types.h"
 
-#define BACKUP_CORE_SCHEMA_VERSION 3
+#define BACKUP_CORE_SCHEMA_VERSION 4
+#define BACKUP_MIN_CORE_SCHEMA_VERSION 3
 #define BACKUP_TRANSACTION_MAGIC   0x42545831UL
-#define BACKUP_TRANSACTION_VERSION 2
+#define BACKUP_TRANSACTION_VERSION 3
 #define BACKUP_TRANSACTION_NAMESPACE "backup_tx"
 #define BACKUP_TRANSACTION_KEY       "rollback"
 #define BACKUP_STAGE_TTL_US (120LL * 1000000LL)
+
+#define BACKUP_LEGACY_IR_SLOT_COUNT 2
 
 typedef struct {
     uint8_t schedule_count;
     app_schedule_entry_t schedules[APP_MAX_SCHEDULES];
     char timezone[65];
     uint8_t ir_available;
-    uint8_t ir_present[IR_CODE_SLOT_COUNT];
-    ir_code_t ir_codes[IR_CODE_SLOT_COUNT];
+    uint8_t ir_present[BACKUP_LEGACY_IR_SLOT_COUNT];
+    ir_code_t ir_codes[BACKUP_LEGACY_IR_SLOT_COUNT];
 } backup_native_payload_v1_t;
+
+typedef struct {
+    uint8_t schedule_count;
+    app_schedule_entry_t schedules[APP_MAX_SCHEDULES];
+    char timezone[65];
+    uint8_t ir_available;
+    uint8_t ir_present[BACKUP_LEGACY_IR_SLOT_COUNT];
+    ir_code_t ir_codes[BACKUP_LEGACY_IR_SLOT_COUNT];
+    extension_backup_config_t extensions;
+} backup_native_payload_v2_t;
 
 typedef struct {
     uint8_t schedule_count;
@@ -66,6 +80,14 @@ typedef struct {
     uint32_t magic;
     uint16_t version;
     uint16_t reserved;
+    backup_native_payload_v2_t previous;
+    uint32_t checksum;
+} backup_transaction_v2_t;
+
+typedef struct {
+    uint32_t magic;
+    uint16_t version;
+    uint16_t reserved;
     backup_native_payload_t previous;
     uint32_t checksum;
 } backup_transaction_t;
@@ -81,6 +103,12 @@ static const char *TAG = "backup";
 static backup_staged_t *s_staged;
 static SemaphoreHandle_t s_lock;
 static esp_timer_handle_t s_stage_timer;
+
+static const char *backup_ir_slot_key(uint8_t slot)
+{
+    static const char *const keys[IR_CODE_SLOT_COUNT] = {"code0", "code1", "cool_on", "heat_on"};
+    return slot < IR_CODE_SLOT_COUNT ? keys[slot] : NULL;
+}
 
 static void stage_expired(void *argument)
 {
@@ -192,7 +220,7 @@ static esp_err_t write_ir_snapshot_raw(const backup_native_payload_t *snapshot)
     err = nvs_open_from_partition(APP_IR_STORAGE_PARTITION, "ir", NVS_READWRITE, &nvs);
     if (err != ESP_OK) return err;
     for (uint8_t slot = 0; slot < IR_CODE_SLOT_COUNT && err == ESP_OK; ++slot) {
-        const char *key = slot == 0 ? "code0" : "code1";
+        const char *key = backup_ir_slot_key(slot);
         if (snapshot->ir_present[slot]) {
             if (!valid_ir_code(&snapshot->ir_codes[slot])) {
                 err = ESP_ERR_INVALID_CRC;
@@ -279,7 +307,7 @@ esp_err_t backup_restore_recover_pending(void)
     err = nvs_get_blob(nvs, BACKUP_TRANSACTION_KEY, raw, &length);
     nvs_close(nvs);
     if (err == ESP_ERR_NVS_NOT_FOUND) { free(raw); return ESP_OK; }
-    /* This payload contains all 56 schedules and two full IR frames. Keeping it
+    /* This payload contains all 56 schedules and up to four full IR frames. Keeping it
        on app_main's approximately 4 KiB stack caused an immediate stack guard
        fault on real ESP32-C6 hardware, even when no journal existed. */
     backup_native_payload_t *previous = calloc(1, sizeof(*previous));
@@ -294,6 +322,19 @@ esp_err_t backup_restore_recover_pending(void)
                 record->version == BACKUP_TRANSACTION_VERSION &&
                 record->checksum == bytes_checksum(record, offsetof(backup_transaction_t, checksum));
         if (valid) *previous = record->previous;
+    } else if (err == ESP_OK && length == sizeof(backup_transaction_v2_t)) {
+        const backup_transaction_v2_t *record = (const backup_transaction_v2_t *)raw;
+        valid = record->magic == BACKUP_TRANSACTION_MAGIC && record->version == 2 &&
+                record->checksum == bytes_checksum(record, offsetof(backup_transaction_v2_t, checksum));
+        if (valid) {
+            previous->schedule_count = record->previous.schedule_count;
+            memcpy(previous->schedules, record->previous.schedules, sizeof(previous->schedules));
+            strlcpy(previous->timezone, record->previous.timezone, sizeof(previous->timezone));
+            previous->ir_available = record->previous.ir_available;
+            memcpy(previous->ir_present, record->previous.ir_present, sizeof(record->previous.ir_present));
+            memcpy(previous->ir_codes, record->previous.ir_codes, sizeof(record->previous.ir_codes));
+            previous->extensions = record->previous.extensions;
+        }
     } else if (err == ESP_OK && length == sizeof(backup_transaction_v1_t)) {
         const backup_transaction_v1_t *record = (const backup_transaction_v1_t *)raw;
         valid = record->magic == BACKUP_TRANSACTION_MAGIC && record->version == 1 &&
@@ -303,8 +344,8 @@ esp_err_t backup_restore_recover_pending(void)
             memcpy(previous->schedules, record->previous.schedules, sizeof(previous->schedules));
             strlcpy(previous->timezone, record->previous.timezone, sizeof(previous->timezone));
             previous->ir_available = record->previous.ir_available;
-            memcpy(previous->ir_present, record->previous.ir_present, sizeof(previous->ir_present));
-            memcpy(previous->ir_codes, record->previous.ir_codes, sizeof(previous->ir_codes));
+            memcpy(previous->ir_present, record->previous.ir_present, sizeof(record->previous.ir_present));
+            memcpy(previous->ir_codes, record->previous.ir_codes, sizeof(record->previous.ir_codes));
         }
     }
     if (!valid) {
@@ -340,44 +381,59 @@ static cJSON *schedule_to_json(const app_schedule_entry_t *entry)
     return item;
 }
 
+#if LIGHTGW_HAS_IR
+static esp_err_t add_ir_code_export(cJSON *codes, uint8_t slot)
+{
+    cJSON *item = cJSON_CreateObject();
+    if (!item) return ESP_ERR_NO_MEM;
+    cJSON_AddNumberToObject(item, "slot", slot);
+    cJSON_AddStringToObject(item, "purpose", ir_slot_name(slot));
+    ir_code_t *code = calloc(1, sizeof(*code));
+    bool present = code && ir_storage_load_code(slot, code) == ESP_OK;
+    cJSON_AddBoolToObject(item, "present", present);
+    if (present) {
+        size_t encoded_capacity = 4 * ((sizeof(*code) + 2) / 3) + 1;
+        unsigned char *encoded = calloc(1, encoded_capacity);
+        size_t encoded_length = 0;
+        if (!encoded || mbedtls_base64_encode(encoded, encoded_capacity, &encoded_length,
+                                              (const unsigned char *)code, sizeof(*code)) != 0) {
+            free(encoded);
+            free(code);
+            cJSON_Delete(item);
+            return ESP_ERR_NO_MEM;
+        }
+        cJSON_AddStringToObject(item, "encoding", "base64-ir-code-v1");
+        cJSON_AddNumberToObject(item, "byte_length", sizeof(*code));
+        cJSON_AddNumberToObject(item, "duration_count", code->duration_count);
+        cJSON_AddNumberToObject(item, "crc32", code->crc32);
+        cJSON_AddStringToObject(item, "data", (const char *)encoded);
+        free(encoded);
+    }
+    free(code);
+    cJSON_AddItemToArray(codes, item);
+    return ESP_OK;
+}
+#endif
+
 static esp_err_t add_ir_export(cJSON *payload)
 {
     cJSON *ir = cJSON_AddObjectToObject(payload, "lg_ir");
 #if LIGHTGW_HAS_IR
     cJSON_AddTrueToObject(ir, "available_in_source_firmware");
-    cJSON *codes = cJSON_AddArrayToObject(ir, "off_codes");
-    for (uint8_t slot = 0; slot < IR_CODE_SLOT_COUNT; ++slot) {
-        cJSON *item = cJSON_CreateObject();
-        cJSON_AddNumberToObject(item, "slot", slot);
-        ir_code_t *code = calloc(1, sizeof(*code));
-        bool present = code && ir_storage_load_code(slot, code) == ESP_OK;
-        cJSON_AddBoolToObject(item, "present", present);
-        if (present) {
-            size_t encoded_capacity = 4 * ((sizeof(*code) + 2) / 3) + 1;
-            unsigned char *encoded = calloc(1, encoded_capacity);
-            size_t encoded_length = 0;
-            if (!encoded || mbedtls_base64_encode(encoded, encoded_capacity, &encoded_length,
-                                                  (const unsigned char *)code, sizeof(*code)) != 0) {
-                free(encoded);
-                free(code);
-                cJSON_Delete(item);
-                return ESP_ERR_NO_MEM;
-            }
-            cJSON_AddStringToObject(item, "encoding", "base64-ir-code-v1");
-            cJSON_AddNumberToObject(item, "byte_length", sizeof(*code));
-            cJSON_AddNumberToObject(item, "duration_count", code->duration_count);
-            cJSON_AddNumberToObject(item, "crc32", code->crc32);
-            cJSON_AddStringToObject(item, "data", (const char *)encoded);
-            free(encoded);
-        }
-        free(code);
-        cJSON_AddItemToArray(codes, item);
+    cJSON *off_codes = cJSON_AddArrayToObject(ir, "off_codes");
+    cJSON *on_scenes = cJSON_AddArrayToObject(ir, "on_scene_codes");
+    for (uint8_t slot = 0; slot < IR_ACTIVE_OFF_CODE_SLOT_COUNT; ++slot) {
+        ESP_RETURN_ON_ERROR(add_ir_code_export(off_codes, slot), TAG, "export IR OFF code");
+    }
+    for (uint8_t slot = IR_OFF_CODE_SLOT_COUNT; slot < IR_CODE_SLOT_COUNT; ++slot) {
+        ESP_RETURN_ON_ERROR(add_ir_code_export(on_scenes, slot), TAG, "export IR ON scene");
     }
 #else
     cJSON_AddFalseToObject(ir, "available_in_source_firmware");
     cJSON_AddArrayToObject(ir, "off_codes");
+    cJSON_AddArrayToObject(ir, "on_scene_codes");
 #endif
-    cJSON_AddStringToObject(ir, "command_semantics", "explicit_off_only");
+    cJSON_AddStringToObject(ir, "command_semantics", "explicit_off_and_manual_full_state_on_scenes");
     return ESP_OK;
 }
 
@@ -619,25 +675,18 @@ static bool parse_extension_sections(const cJSON *extensions,
     return true;
 }
 
-static bool parse_ir(const cJSON *ir, backup_native_payload_t *payload, size_t *code_count)
+static bool parse_ir_code_array(const cJSON *codes, int minimum_slot, int maximum_slot,
+                                backup_native_payload_t *payload, size_t *code_count,
+                                uint8_t *seen)
 {
-    if (!cJSON_IsObject(ir)) return false;
-    cJSON *available = cJSON_GetObjectItem(ir, "available_in_source_firmware");
-    cJSON *codes = cJSON_GetObjectItem(ir, "off_codes");
-    cJSON *semantics = cJSON_GetObjectItem(ir, "command_semantics");
-    if (!cJSON_IsBool(available) || !cJSON_IsArray(codes) ||
-        !cJSON_IsString(semantics) || strcmp(semantics->valuestring, "explicit_off_only") != 0 ||
-        cJSON_GetArraySize(codes) > IR_CODE_SLOT_COUNT) return false;
-    payload->ir_available = cJSON_IsTrue(available);
-    *code_count = 0;
-    uint8_t seen = 0;
+    if (!cJSON_IsArray(codes) || cJSON_GetArraySize(codes) > maximum_slot - minimum_slot + 1) return false;
     for (int i = 0; i < cJSON_GetArraySize(codes); ++i) {
         cJSON *item = cJSON_GetArrayItem(codes, i);
         cJSON *slot = cJSON_GetObjectItem(item, "slot");
         cJSON *present = cJSON_GetObjectItem(item, "present");
-        if (!cJSON_IsObject(item) || !integer_in_range(slot, 0, IR_CODE_SLOT_COUNT - 1) ||
-            !cJSON_IsBool(present) || (seen & (1U << slot->valueint))) return false;
-        seen |= 1U << slot->valueint;
+        if (!cJSON_IsObject(item) || !integer_in_range(slot, minimum_slot, maximum_slot) ||
+            !cJSON_IsBool(present) || (*seen & (1U << slot->valueint))) return false;
+        *seen |= 1U << slot->valueint;
         if (!cJSON_IsTrue(present)) continue;
         cJSON *encoding = cJSON_GetObjectItem(item, "encoding");
         cJSON *length = cJSON_GetObjectItem(item, "byte_length");
@@ -654,6 +703,30 @@ static bool parse_ir(const cJSON *ir, backup_native_payload_t *payload, size_t *
         payload->ir_present[slot->valueint] = 1;
         (*code_count)++;
     }
+    return true;
+}
+
+static bool parse_ir(const cJSON *ir, backup_native_payload_t *payload, size_t *code_count)
+{
+    if (!cJSON_IsObject(ir)) return false;
+    cJSON *available = cJSON_GetObjectItem(ir, "available_in_source_firmware");
+    cJSON *off_codes = cJSON_GetObjectItem(ir, "off_codes");
+    cJSON *on_scenes = cJSON_GetObjectItem(ir, "on_scene_codes");
+    cJSON *semantics = cJSON_GetObjectItem(ir, "command_semantics");
+    bool legacy = cJSON_IsString(semantics) &&
+                  strcmp(semantics->valuestring, "explicit_off_only") == 0;
+    bool current = cJSON_IsString(semantics) &&
+                   strcmp(semantics->valuestring,
+                          "explicit_off_and_manual_full_state_on_scenes") == 0;
+    if (!cJSON_IsBool(available) || (!legacy && !current)) return false;
+    payload->ir_available = cJSON_IsTrue(available);
+    *code_count = 0;
+    uint8_t seen = 0;
+    int off_max = legacy ? IR_OFF_CODE_SLOT_COUNT - 1 : IR_ACTIVE_OFF_CODE_SLOT_COUNT - 1;
+    if (!parse_ir_code_array(off_codes, IR_SLOT_AC1_OFF, off_max,
+                             payload, code_count, &seen)) return false;
+    if (current && !parse_ir_code_array(on_scenes, IR_SLOT_COOL_ON, IR_SLOT_HEAT_ON,
+                                        payload, code_count, &seen)) return false;
     return true;
 }
 
@@ -692,7 +765,7 @@ esp_err_t backup_restore_validate_import(const char *json, size_t length,
     cJSON *digest = integrity ? cJSON_GetObjectItem(integrity, "digest") : NULL;
     esp_err_t err = ESP_OK;
     if (!cJSON_IsObject(root) || !cJSON_IsObject(document) || !cJSON_IsObject(integrity) ||
-        !integer_in_range(version, BACKUP_FORMAT_VERSION, BACKUP_FORMAT_VERSION) ||
+        !integer_in_range(version, BACKUP_MIN_SUPPORTED_FORMAT_VERSION, BACKUP_FORMAT_VERSION) ||
         !cJSON_IsString(product) || strcmp(product->valuestring, "esp32lightctl") != 0 ||
         !cJSON_IsString(device_type) || strcmp(device_type->valuestring, "ESP32-C6-DevKitC-1-N8") != 0 ||
         !cJSON_IsFalse(sensitive) || !cJSON_IsObject(payload_json) ||
@@ -715,7 +788,7 @@ esp_err_t backup_restore_validate_import(const char *json, size_t length,
         cJSON *network = lighting ? cJSON_GetObjectItem(lighting, "zigbee_network_included") : NULL;
         cJSON *mapping = lighting ? cJSON_GetObjectItem(lighting, "device_mapping_included") : NULL;
         cJSON *schedules = cJSON_GetObjectItem(payload_json, "schedules");
-        if (!integer_in_range(schema, BACKUP_CORE_SCHEMA_VERSION, BACKUP_CORE_SCHEMA_VERSION) ||
+        if (!integer_in_range(schema, BACKUP_MIN_CORE_SCHEMA_VERSION, BACKUP_CORE_SCHEMA_VERSION) ||
             !cJSON_IsString(target) || strcmp(target->valuestring, "esp32c6") != 0 ||
             !cJSON_IsString(timezone) || strcmp(timezone->valuestring, APP_TIMEZONE_DEFAULT) != 0 ||
             !cJSON_IsObject(lighting) || !cJSON_IsFalse(network) || !cJSON_IsFalse(mapping) ||
@@ -764,7 +837,7 @@ esp_err_t backup_restore_validate_import(const char *json, size_t length,
             stage->summary = parsed;
             strlcpy(stage->summary.token, digest->valuestring, sizeof(stage->summary.token));
             snprintf(stage->summary.message, sizeof(stage->summary.message),
-                     "validated: %u schedules, %u IR OFF codes, %u extension setting section(s); Zigbee re-pair required",
+                     "validated: %u schedules, %u IR profiles, %u extension setting section(s); Zigbee re-pair required",
                      (unsigned)parsed.schedules, (unsigned)parsed.ir_codes,
                      (unsigned)parsed.restored_extensions);
         }
@@ -877,7 +950,7 @@ esp_err_t backup_restore_commit_import(const char *token,
     }
     diagnostics_record_memory_event("backup_import_commit_end");
     snprintf(staged_summary.message, sizeof(staged_summary.message),
-             "restored %u schedules, %u IR OFF codes and %u extension section(s); skipped %u section(s); re-pair Zigbee devices",
+             "restored %u schedules, %u IR profiles and %u extension section(s); skipped %u section(s); re-pair Zigbee devices",
              (unsigned)staged_summary.schedules,
 #if LIGHTGW_HAS_IR
              (unsigned)staged_summary.ir_codes,

@@ -10,14 +10,10 @@ dependencies:
       type: service
     version: 0.6.1~4
   espressif/esp-zigbee-lib:
-    component_hash: 84562c41e343152fae8152ea19eb335479230686e96745b65e45e012b7789fc8
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=5.0'
+    dependencies: []
     source:
-      registry_url: https://components.espressif.com/
-      type: service
+      path: D:\RPA\esp32lightctl\managed_components\espressif__esp-zigbee-lib
+      type: local
     version: 2.0.5
   espressif/esp_daylight:
     component_hash: e27629eb7e12da9e6d01c646e0e4ce6358b977b6f89d4f291a4cc1aea755af94
@@ -129,14 +125,10 @@ dependencies:
       type: service
     version: 1.0.3
   espressif/mdns:
-    component_hash: ef0766474b37459f6ad22461e453a8713e780e831a7c993b16919d817988dff6
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=5.0'
+    dependencies: []
     source:
-      registry_url: https://components.espressif.com/
-      type: service
+      path: D:\RPA\esp32lightctl\managed_components\espressif__mdns
+      type: local
     version: 1.14.1
   espressif/network_provisioning:
     component_hash: 8b2be80f0e2fada0cc3b3c845db72cd096752faa74cdf3b048c3acf0d0dc1d66
@@ -215,7 +207,7 @@ dependencies:
       type: service
     version: 1.2.0
   espressif/rmaker_console:
-    component_hash: 627c588581909ea68676f100e1ad0643fab7b5402c5d5cc4994785d61fa69326
+    component_hash: 17f09e3ad978e0637c3d3cddb65937a5e88b9d2f1545bdb893539d540273f1e0
     dependencies:
     - name: espressif/rmaker_system_ctrl
       registry_url: https://components.espressif.com
@@ -231,7 +223,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.1.0
+    version: 1.2.0
   espressif/rmaker_system_ctrl:
     component_hash: b4208fbc7e99b30fb1d272cbd30e578327079a6495499d12fb466b6c2fc0d899
     dependencies:
@@ -273,13 +265,13 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 5.5.1
+    version: 5.5.4
 direct_dependencies:
 - espressif/esp-zigbee-lib
 - espressif/esp_rainmaker
 - espressif/mdns
 - espressif/rmaker_common
 - idf
-manifest_hash: 45d6ad3416345d97aec61f9de5ee234ba7ac2090290591b5e620567c2345f922
+manifest_hash: 08e7ab306366ed372629c7112fb54ab44014c38c3bb5959a006f36dc99b85c41
 target: esp32c6
 version: 2.0.0

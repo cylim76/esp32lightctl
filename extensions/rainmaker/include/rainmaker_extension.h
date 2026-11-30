@@ -42,12 +42,14 @@ typedef esp_err_t (*rainmaker_get_command_result_fn)(uint32_t command_id,
 typedef esp_err_t (*rainmaker_get_light_state_fn)(uint8_t target,
                                                   rainmaker_light_state_t *state);
 typedef void (*rainmaker_get_environment_fn)(rainmaker_environment_t *environment);
+typedef esp_err_t (*rainmaker_save_wifi_fn)(const char *ssid, const char *password);
 
 typedef struct {
     rainmaker_submit_target_fn submit_target;
     rainmaker_get_command_result_fn get_command_result;
     rainmaker_get_light_state_fn get_light_state;
     rainmaker_get_environment_fn get_environment;
+    rainmaker_save_wifi_fn save_wifi;
     bool environment_available;
 } rainmaker_control_api_t;
 
@@ -56,12 +58,16 @@ typedef struct {
     bool online;
     bool claimed;
     bool mapping_in_progress;
+    bool onboarding_active;
     int64_t last_success_uptime_ms;
     char node_id[RAINMAKER_NODE_ID_LENGTH];
+    char onboarding_service_name[20];
+    char onboarding_pop[16];
     char last_error[96];
 } rainmaker_extension_status_t;
 
 esp_err_t rainmaker_extension_start(const rainmaker_control_api_t *control_api);
 esp_err_t rainmaker_extension_stop(void);
 esp_err_t rainmaker_extension_start_user_mapping(char *user_id, char *secret_key);
+esp_err_t rainmaker_extension_start_onboarding(void);
 void rainmaker_extension_get_status(rainmaker_extension_status_t *status);

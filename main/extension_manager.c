@@ -205,6 +205,7 @@ static esp_err_t start_module(extension_module_id_t module)
             .get_command_result = cloud_get_command_result,
             .get_light_state = cloud_get_light_state,
             .get_environment = cloud_get_environment,
+            .save_wifi = settings_save_wifi,
             .environment_available = LIGHTGW_HAS_BH1750_EXTENSION || LIGHTGW_HAS_SHT31_EXTENSION,
         };
         return rainmaker_extension_start(&api);
@@ -385,8 +386,14 @@ void extension_manager_get_snapshot(extension_manager_snapshot_t *snapshot)
     cloud->last_success_uptime_ms = cloud_status.last_success_uptime_ms;
     snapshot->rainmaker.claimed = cloud_status.claimed;
     snapshot->rainmaker.mapping_in_progress = cloud_status.mapping_in_progress;
+    snapshot->rainmaker.onboarding_active = cloud_status.onboarding_active;
     strlcpy(snapshot->rainmaker.node_id, cloud_status.node_id,
             sizeof(snapshot->rainmaker.node_id));
+    strlcpy(snapshot->rainmaker.onboarding_service_name,
+            cloud_status.onboarding_service_name,
+            sizeof(snapshot->rainmaker.onboarding_service_name));
+    strlcpy(snapshot->rainmaker.onboarding_pop, cloud_status.onboarding_pop,
+            sizeof(snapshot->rainmaker.onboarding_pop));
     if (strcmp(cloud_status.last_error, "none") != 0) {
         strlcpy(cloud->last_error, cloud_status.last_error, sizeof(cloud->last_error));
     }
@@ -401,6 +408,15 @@ esp_err_t extension_manager_start_rainmaker_mapping(char *user_id, char *secret_
 #else
     (void)user_id;
     (void)secret_key;
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
+}
+
+esp_err_t extension_manager_start_rainmaker_onboarding(void)
+{
+#if LIGHTGW_HAS_RAINMAKER_EXTENSION
+    return rainmaker_extension_start_onboarding();
+#else
     return ESP_ERR_NOT_SUPPORTED;
 #endif
 }

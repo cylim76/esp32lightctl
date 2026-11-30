@@ -32,6 +32,14 @@ const char *ir_protocol_name(ir_protocol_t protocol)
     }
 }
 
+const char *ir_slot_name(uint8_t slot)
+{
+    static const char *const names[IR_CODE_SLOT_COUNT] = {
+        "AC1_EXPLICIT_OFF", "AC2_EXPLICIT_OFF", "COOL_ON_FULL_STATE", "HEAT_ON_FULL_STATE",
+    };
+    return slot < IR_CODE_SLOT_COUNT ? names[slot] : "INVALID";
+}
+
 uint32_t ir_code_crc(const ir_code_t *code)
 {
     return esp_crc32_le(0, (const uint8_t *)code, offsetof(ir_code_t, crc32));
@@ -49,7 +57,8 @@ bool ir_code_valid(const ir_code_t *code)
 
 static const char *slot_key(uint8_t slot)
 {
-    return slot == 0 ? "code0" : "code1";
+    static const char *const keys[IR_CODE_SLOT_COUNT] = {"code0", "code1", "cool_on", "heat_on"};
+    return slot < IR_CODE_SLOT_COUNT ? keys[slot] : NULL;
 }
 
 esp_err_t ir_storage_init(void)
@@ -63,8 +72,11 @@ esp_err_t ir_storage_init(void)
         s_exists[slot] = ir_storage_load_code(slot, code) == ESP_OK;
     }
     free(code);
-    ESP_LOGI(TAG, "IR storage ready: slot1=%s slot2=%s", s_exists[0] ? "saved" : "empty",
-             s_exists[1] ? "saved" : "empty");
+    ESP_LOGI(TAG, "IR storage ready: off1=%s off2=%s cool_on=%s heat_on=%s",
+             s_exists[IR_SLOT_AC1_OFF] ? "saved" : "empty",
+             s_exists[IR_SLOT_AC2_OFF] ? "saved" : "empty",
+             s_exists[IR_SLOT_COOL_ON] ? "saved" : "empty",
+             s_exists[IR_SLOT_HEAT_ON] ? "saved" : "empty");
     return ESP_OK;
 }
 
@@ -106,8 +118,9 @@ esp_err_t ir_storage_save_code(uint8_t slot, const ir_code_t *source)
     storage_manager_record_write(APP_IR_STORAGE_PARTITION, slot_key(slot), err, true);
     if (err == ESP_OK) {
         s_exists[slot] = true;
-        ESP_LOGI(TAG, "Saved IR slot %u: durations=%u protocol=%s crc=0x%08lx", slot + 1,
-                 code.duration_count, ir_protocol_name(code.protocol), (unsigned long)code.crc32);
+        ESP_LOGI(TAG, "Saved IR slot %u (%s): durations=%u protocol=%s crc=0x%08lx", slot + 1,
+                 ir_slot_name(slot), code.duration_count, ir_protocol_name(code.protocol),
+                 (unsigned long)code.crc32);
     }
     return err;
 }

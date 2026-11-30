@@ -12,6 +12,7 @@
 #include "stage_config.h"
 #include "zigbee_manager.h"
 #if LIGHTGW_HAS_IR
+#include "ir_control_policy.h"
 #include "ir_manager.h"
 #endif
 
@@ -25,6 +26,7 @@ typedef struct {
     int8_t channel;
     bool requested_on;
     uint8_t repeats;
+    uint8_t ir_slot_mask;
 } control_request_t;
 
 typedef struct {
@@ -102,16 +104,6 @@ static void dispatch_light(const control_request_t *request, active_command_t *a
                  "Zigbee command sent; awaiting fresh endpoint feedback");
 }
 
-#if LIGHTGW_HAS_IR
-static uint8_t target_ir_mask(schedule_target_t target)
-{
-    if (target == SCHEDULE_TARGET_AC_1) return 1;
-    if (target == SCHEDULE_TARGET_AC_2) return 2;
-    if (target == SCHEDULE_TARGET_AC_GROUP) return 3;
-    return 0;
-}
-#endif
-
 static void dispatch_request(const control_request_t *request)
 {
     active_command_t *active = &s_active[request->id % APP_CONTROL_COMMAND_CAPACITY];
@@ -119,12 +111,13 @@ static void dispatch_request(const control_request_t *request)
     active->id = request->id;
     active->active = true;
     active->requested_on = request->requested_on;
-    if (request->target <= SCHEDULE_TARGET_LIGHT_ALL) {
+    if (!request->ir_slot_mask && request->target <= SCHEDULE_TARGET_LIGHT_ALL) {
         dispatch_light(request, active);
         return;
     }
 #if LIGHTGW_HAS_IR
-    uint8_t mask = target_ir_mask(request->target);
+    uint8_t mask = request->ir_slot_mask ? request->ir_slot_mask :
+                                          ir_control_policy_off_mask(request->target);
     active->is_ir = true;
     active->deadline_us = esp_timer_get_time() + (int64_t)APP_IR_RESULT_TIMEOUT_MS * 1000;
     esp_err_t err = ir_manager_submit_send(mask, request->repeats, "device_control", &active->ir_task_id);
@@ -258,6 +251,16 @@ esp_err_t device_control_submit_target_repeated(schedule_target_t target, uint8_
     control_request_t request = {
         .target = target, .short_addr = UINT16_MAX, .channel = -1, .requested_on = false,
         .repeats = repeats,
+    };
+    return submit(&request, source, command_id);
+}
+
+esp_err_t device_control_submit_ir_scene(uint8_t slot, const char *source, uint32_t *command_id)
+{
+    if (!ir_control_policy_manual_scene_slot(slot)) return ESP_ERR_INVALID_ARG;
+    control_request_t request = {
+        .target = SCHEDULE_TARGET_AC_GROUP, .short_addr = UINT16_MAX, .channel = -1,
+        .requested_on = true, .repeats = 1, .ir_slot_mask = 1U << slot,
     };
     return submit(&request, source, command_id);
 }

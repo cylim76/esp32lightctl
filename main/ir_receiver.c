@@ -12,6 +12,9 @@
 
 #define IR_RX_SYMBOL_CAPACITY (APP_IR_MAX_DURATIONS / 2)
 
+_Static_assert(APP_IR_RX_MIN_PULSE_NS <= 3000,
+               "ESP32-C6 RMT RX glitch filter threshold exceeds its hardware limit");
+
 static const char *TAG = "ir_receiver";
 static rmt_channel_handle_t s_rx_channel;
 static QueueHandle_t s_rx_queue;

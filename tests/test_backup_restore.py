@@ -20,7 +20,7 @@ def canonical(value: object) -> bytes:
 
 def make_backup() -> dict:
     document = {
-        "format_version": 1,
+        "format_version": 2,
         "product": "esp32lightctl",
         "device_type": "ESP32-C6-DevKitC-1-N8",
         "firmware": "test",
@@ -29,7 +29,7 @@ def make_backup() -> dict:
         "created_time_valid": True,
         "sensitive_data_included": False,
         "payload": {
-            "core_schema_version": 3,
+            "core_schema_version": 4,
             "target": "esp32c6",
             "timezone": "CST-8",
             "lighting": {
@@ -45,7 +45,8 @@ def make_backup() -> dict:
                 "catchup_window_minutes": 30,
             }],
             "lg_ir": {"available_in_source_firmware": False, "off_codes": [],
-                      "command_semantics": "explicit_off_only"},
+                      "on_scene_codes": [],
+                      "command_semantics": "explicit_off_and_manual_full_state_on_scenes"},
             "extensions": {
                 "bh1750": {"included_in_source_firmware": True, "config_version": 1,
                     "non_sensitive_settings": {"enabled": True, "sample_period_seconds": 30,
@@ -77,7 +78,7 @@ def validate(package: dict) -> None:
     raw = canonical(package)
     assert len(raw) <= MAX_BYTES
     document = package["document"]
-    assert document["format_version"] == 1
+    assert 1 <= document["format_version"] <= 2
     assert document["product"] == "esp32lightctl"
     assert document["device_type"] == "ESP32-C6-DevKitC-1-N8"
     assert document["sensitive_data_included"] is False
@@ -85,7 +86,7 @@ def validate(package: dict) -> None:
     assert package["integrity"]["scope"] == "canonical-document-json"
     assert hashlib.sha256(canonical(document)).hexdigest() == package["integrity"]["digest"]
     payload = document["payload"]
-    assert payload["core_schema_version"] == 3 and payload["target"] == "esp32c6"
+    assert 3 <= payload["core_schema_version"] <= 4 and payload["target"] == "esp32c6"
     assert payload["timezone"] == "CST-8"
     assert not payload["lighting"]["zigbee_network_included"]
     assert not payload["lighting"]["device_mapping_included"]
@@ -99,7 +100,12 @@ def validate(package: dict) -> None:
         assert 0 <= entry["hour"] <= 23 and 0 <= entry["minute"] <= 59
         assert 0 <= entry["days"] <= 127 and 0 <= entry["catchup_window_minutes"] <= 180
         assert len(entry["retry_offsets_minutes"]) == entry["retry_count"] <= 3
-    assert payload["lg_ir"]["command_semantics"] == "explicit_off_only"
+    ir = payload["lg_ir"]
+    assert ir["command_semantics"] in {
+        "explicit_off_only", "explicit_off_and_manual_full_state_on_scenes"
+    }
+    if ir["command_semantics"] != "explicit_off_only":
+        assert isinstance(ir["on_scene_codes"], list)
     extensions = payload["extensions"]
     for name in ("bh1750", "sht31", "rainmaker"):
         item = extensions[name]
@@ -199,11 +205,16 @@ def main() -> None:
     assert "zigbee_network_keys" in package["document"]["payload"]["excluded_sensitive_or_identity_data"]
     print("PASS new-board restore requires Zigbee repair and excludes secrets")
     legacy = make_backup()
+    legacy["document"]["format_version"] = 1
+    legacy["document"]["payload"]["core_schema_version"] = 3
+    legacy_ir = legacy["document"]["payload"]["lg_ir"]
+    legacy_ir["command_semantics"] = "explicit_off_only"
+    legacy_ir.pop("on_scene_codes")
     for item in legacy["document"]["payload"]["extensions"].values():
         item["non_sensitive_settings"] = {}
     legacy["integrity"]["digest"] = hashlib.sha256(canonical(legacy["document"])).hexdigest()
     validate(legacy)
-    print("PASS legacy empty extension placeholders remain compatible")
+    print("PASS legacy v1 OFF-only backup and empty extension placeholders remain compatible")
     expect_rejected_with_valid_checksum(
         lambda p: (p["document"]["payload"]["extensions"]["bh1750"]
                    ["non_sensitive_settings"].update(sample_period_seconds=301)),

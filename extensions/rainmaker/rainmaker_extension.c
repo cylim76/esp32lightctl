@@ -1,5 +1,6 @@
 #include "rainmaker_extension.h"
 #include "rainmaker_control_policy.h"
+#include "rainmaker_onboarding.h"
 
 #include <inttypes.h>
 #include <string.h>
@@ -155,18 +156,25 @@ static esp_err_t add_environment_device(void)
     if (!device) return ESP_ERR_NO_MEM;
     esp_rmaker_param_t *name = esp_rmaker_name_param_create(ESP_RMAKER_DEF_NAME_PARAM,
                                                             "Office Environment");
+    /* Core owns SNTP/RTC synchronization. RainMaker time-series parameters
+     * initialise a second SNTP client, which prevents time_manager from doing
+     * its daily sync and writing the result back to DS3231. Publish current
+     * values only and keep all clock ownership in Core. */
     s_lux_param = esp_rmaker_param_create("Lux", "esp.param.lux", esp_rmaker_float(0),
-                                          PROP_FLAG_READ | PROP_FLAG_TIME_SERIES);
+                                          PROP_FLAG_READ);
     s_lux_valid_param = esp_rmaker_param_create("Lux Valid", "esp.param.lux-valid",
                                                 esp_rmaker_bool(false), PROP_FLAG_READ);
-    s_temperature_param = esp_rmaker_temperature_param_create(ESP_RMAKER_DEF_TEMPERATURE_NAME, 0);
+    s_temperature_param = esp_rmaker_param_create(ESP_RMAKER_DEF_TEMPERATURE_NAME,
+                                                  ESP_RMAKER_PARAM_TEMPERATURE,
+                                                  esp_rmaker_float(0), PROP_FLAG_READ);
     s_humidity_param = esp_rmaker_param_create("Humidity", "esp.param.humidity",
                                                esp_rmaker_float(0),
-                                               PROP_FLAG_READ | PROP_FLAG_TIME_SERIES);
+                                               PROP_FLAG_READ);
     s_climate_valid_param = esp_rmaker_param_create("Climate Valid", "esp.param.climate-valid",
                                                     esp_rmaker_bool(false), PROP_FLAG_READ);
     if (!name || !s_lux_param || !s_lux_valid_param || !s_temperature_param ||
         !s_humidity_param || !s_climate_valid_param) return ESP_ERR_NO_MEM;
+    esp_rmaker_param_add_ui_type(s_temperature_param, ESP_RMAKER_UI_TEXT);
     esp_err_t err = esp_rmaker_device_add_param(device, name);
     if (err == ESP_OK) err = esp_rmaker_device_add_param(device, s_lux_param);
     if (err == ESP_OK) err = esp_rmaker_device_add_param(device, s_lux_valid_param);
@@ -285,7 +293,8 @@ static void event_handler(void *arg, esp_event_base_t base, int32_t event_id, vo
 esp_err_t rainmaker_extension_start(const rainmaker_control_api_t *control_api)
 {
     if (!control_api || !control_api->submit_target || !control_api->get_command_result ||
-        !control_api->get_light_state || !control_api->get_environment) return ESP_ERR_INVALID_ARG;
+        !control_api->get_light_state || !control_api->get_environment ||
+        !control_api->save_wifi) return ESP_ERR_INVALID_ARG;
     if (s_status.running) return ESP_OK;
     if (s_node) return ESP_ERR_INVALID_STATE;
     s_control = *control_api;
@@ -362,10 +371,28 @@ esp_err_t rainmaker_extension_start_user_mapping(char *user_id, char *secret_key
     return err;
 }
 
+esp_err_t rainmaker_extension_start_onboarding(void)
+{
+    if (!s_status.running || s_status.claimed) return ESP_ERR_INVALID_STATE;
+    esp_err_t err = rainmaker_onboarding_start(s_control.save_wifi);
+    if (err != ESP_OK) set_error("RainMaker BLE onboarding could not start");
+    return err;
+}
+
 void rainmaker_extension_get_status(rainmaker_extension_status_t *status)
 {
     if (!status) return;
     portENTER_CRITICAL(&s_lock);
     *status = s_status;
     portEXIT_CRITICAL(&s_lock);
+    rainmaker_onboarding_status_t onboarding;
+    rainmaker_onboarding_get_status(&onboarding);
+    status->onboarding_active = onboarding.active;
+    strlcpy(status->onboarding_service_name, onboarding.service_name,
+            sizeof(status->onboarding_service_name));
+    strlcpy(status->onboarding_pop, onboarding.pop, sizeof(status->onboarding_pop));
+    if (strcmp(onboarding.last_error, "none") != 0 &&
+        strcmp(onboarding.last_error, "not started") != 0) {
+        strlcpy(status->last_error, onboarding.last_error, sizeof(status->last_error));
+    }
 }

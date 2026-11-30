@@ -11,6 +11,8 @@ goto usage
 
 :build
 where idf.py >nul 2>nul && goto have_idf
+if exist "%~dp0..\esp-idf-5.5.4\export.bat" call "%~dp0..\esp-idf-5.5.4\export.bat"
+where idf.py >nul 2>nul && goto have_idf
 if exist "%~dp0..\esp-idf-5.5.1\export.bat" call "%~dp0..\esp-idf-5.5.1\export.bat"
 where idf.py >nul 2>nul || goto no_idf
 :have_idf
@@ -32,7 +34,7 @@ echo Usage: build-variant.bat ^<CORE^|CORE_SENSOR^|CORE_CLOUD^|FULL^>
 exit /b 2
 
 :no_idf
-echo ERROR: idf.py was not found. Run ESP-IDF 5.5.1 export.bat first.
+echo ERROR: idf.py was not found. Run ESP-IDF 5.5.4 export.bat first.
 exit /b 3
 
 :no_ninja

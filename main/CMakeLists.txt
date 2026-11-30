@@ -34,9 +34,11 @@ endif()
 if(lightgw_build_stage GREATER_EQUAL 5)
     list(APPEND app_sources
         "ir_manager.c"
+        "ir_learning_policy.c"
         "ir_receiver.c"
         "ir_transmitter.c"
         "ir_storage.c"
+        "ir_control_policy.c"
     )
 endif()
 set(lightgw_bh1750_extension OFF)

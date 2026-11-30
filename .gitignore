@@ -6,3 +6,5 @@ sdkconfig
 sdkconfig.old
 *.log
 local-backups/
+hardware_backups/ir/*.bin
+hardware_backups/ir/*.json
