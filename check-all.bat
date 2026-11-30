@@ -27,6 +27,10 @@ python tests\test_rainmaker_contract.py || exit /b 1
 python tests\simulate_time_scheduler.py || exit /b 1
 
 if defined NODE_EXE goto have_node
+if exist "%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" (
+  set "NODE_EXE=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe"
+  goto have_node
+)
 where node >nul 2>nul || goto no_node
 if not defined NODE_EXE set "NODE_EXE=node"
 :have_node

@@ -171,6 +171,8 @@ static void record_sample(float temperature_c, float humidity_percent)
 {
     int64_t uptime_ms = esp_timer_get_time() / 1000;
     portENTER_CRITICAL(&s_lock);
+    bool first_sample = s_status.successful_samples == 0;
+    bool recovered = s_status.consecutive_errors > 0;
     sht31_temperature_trend_t trend = calculate_trend(temperature_c);
     sht31_sample_t *sample = &s_status.history[s_history_head];
     sample->uptime_ms = uptime_ms;
@@ -189,6 +191,11 @@ static void record_sample(float temperature_c, float humidity_percent)
     s_status.last_success_uptime_ms = uptime_ms;
     strlcpy(s_status.last_error, "none", sizeof(s_status.last_error));
     portEXIT_CRITICAL(&s_lock);
+    if (first_sample || recovered) {
+        ESP_LOGI(TAG, "%s sample: %.2f C, %.1f %%RH (address 0x%02x, CRC valid)",
+                 first_sample ? "First valid" : "Recovered", temperature_c,
+                 humidity_percent, s_status.i2c_address);
+    }
 }
 
 static void sampling_task(void *argument)

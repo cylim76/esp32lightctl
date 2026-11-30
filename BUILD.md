@@ -66,7 +66,7 @@ Stage 3 不会启用三路控制。Stage 4 也要求先在页面明确保存现�
 | 3 | PASS (BUILD ONLY) | 1,372,832 B (`0x14f2a0`) | `1dd589c476dde66ae8b60102b25088e0b4ef3adebec54f16d40145b0da65a622` |
 | 4 | PASS (BUILD ONLY) | 1,382,544 B (`0x151890`) | `506c3e3e725eb5d6297612131953d8b7557912ab4f7fe0fa23a88136ac17c672` |
 
-Stage 1～4 继续使用原分区表且已发布固件不修改。Stage 5 保持原 NVS、factory、Zigbee 和 coredump 的地址不变，在 coredump 后新增 64KB `ir_data` NVS。所有 Stage 烧录地址仍为：bootloader `0x0`、partition table `0x8000`、factory app `0x10000`。
+Stage 1～4 继续使用原分区表且已发布固件不修改。Stage 5 保持原 NVS、factory、Zigbee、coredump、`runtime_nvs` 和 `zigbee_nvs` 的地址不变，在其后追加 64KB 的 `ir_data`、`sensor_nvs` 和 `cloud_nvs`。所有 Stage 烧录地址仍为：bootloader `0x0`、partition table `0x8000`、factory app `0x10000`。
 
 原有镜像位于 `firmware/stage1` ～ `firmware/stage4`，本次开发不会改写这些文件。Stage 5 最终镜像单独放在 `firmware/stage5`，完整哈希见 `firmware/SHA256SUMS.txt`。bootloader 内含构建时间元数据，因此各 Stage 的 bootloader 哈希可能不同。
 
@@ -238,5 +238,23 @@ Stage 1 已烧录 ESP32-C6-DevKitC-1-N8 实机并完成启动、Wi-Fi、DHCP、N
 | CORE_SENSOR | 1,450,656 B | 1,310,106 B | 212,464 B | `676a2df9019bb10bac9073169800cc441e3e53949191cba0ab96b0d31769e6eb` |
 | CORE_CLOUD | 1,779,920 B | 1,638,456 B | 213,110 B | `706d713b0246a200f4d18cbaaa2e5a701ad94697476385c8f40a34d601bffb6d` |
 | FULL | 1,789,392 B | 1,647,436 B | 214,640 B | `f593df00fd490d1b71b008bb20965214cca3d8224a3f52c9e224cc34b6365d2b` |
+
+## 2026-11-30 CORE_SENSOR 实机准备与全量回归（0.12.1）
+
+在加入手动“全部开启”、传感器首个有效样本诊断及固定扩展分区地址后，`check-all.bat` 对所有构建执行真实 `build`、`size`、`size-components` 并最终输出 `CHECK_ALL PASS`。云端变体通过 Espressif 官方组件仓库解析 RainMaker 依赖。下表是构建结果，不等同于所有功能的硬件通过。
+
+| 构建 | 应用 `.bin` | Flash non-RAM | 静态 DIRAM | SHA-256 |
+|---|---:|---:|---:|---|
+| Stage 1 | 1,137,152 B | 1,009,844 B | 160,840 B | `678488e09ca491b7521ee648d0f88f7f262563e660f9bdde0ae36725d67251f6` |
+| Stage 2 | 1,395,872 B | 1,260,146 B | 187,398 B | `ed00f259b9d9063adaf89b1424738d0814a2c071432a020df043d35ec2f07c9a` |
+| Stage 3 | 1,400,816 B | 1,265,086 B | 187,414 B | `a27f2f51ed215187cd600409d48e8bbd0ebf0b97c93193953ea66c0a69e1d5a5` |
+| Stage 4 | 1,415,440 B | 1,279,712 B | 201,766 B | `820ad021373fc8d850ed4a460377a5e7fb3a14643606de82fbd2280b7dbc378d` |
+| Stage 5 | 1,453,344 B | 1,313,290 B | 210,934 B | `8d96e99301b5afcbf6bd0f78c6b58637cd0783fa08af75ba52d02c56cbef993d` |
+| CORE | 1,453,328 B | 1,313,274 B | 210,934 B | `90de877e64772c0e95c3673c72f147aa9e6610a33597c4bf4e4feb7a39d31db2` |
+| CORE_SENSOR | 1,463,312 B | 1,322,778 B | 212,456 B | `742e51a772a7f5e2d2c828d328e39b28265276b8355494dc7f0b2a5cfad1a1a6` |
+| CORE_CLOUD | 1,791,792 B | 1,650,324 B | 213,118 B | `4440e9a0d9206e066c3b2ae7c7164dfd2d0560ed9877d7796a07239acc5053b5` |
+| FULL | 1,801,696 B | 1,659,742 B | 214,640 B | `e96f4639daddf44d8b8bcc7ff3b54a8648347fd61d36b60857513bdee0b852a5` |
+
+COM9 实机已非擦除烧录同源码的 CORE_SENSOR 镜像；DS3231、BH1750、SHT31 基础采样通过，具体硬件边界见 `HARDWARE_TEST_RECORD.md`。手动“全部开启”尚未实际触发，保持 `NOT TESTED`。
 
 实机写入的是同源独立目录 `build-zb2-stage4` 的 `0.12.0-stage4` 镜像，SHA-256 `fb3bbb82bf66a67db0d6429e953d7f4780d4be8d8610b6573619fa2c487fc3eb`。不同 build 目录的构建时间元数据会使镜像 SHA-256 不同；两者不能混用作逐字节相等证明。Zigbee 2.x 兼容层弃用告警、D1 自动恢复、传感器、红外和 RainMaker 真实行为仍需分别硬件验证。

@@ -187,6 +187,8 @@ static void record_sample(float lux)
     int64_t uptime_ms = esp_timer_get_time() / 1000;
     bh1750_extension_config_t config;
     portENTER_CRITICAL(&s_lock);
+    bool first_sample = s_status.successful_samples == 0;
+    bool recovered = s_status.consecutive_errors > 0;
     config = s_config;
     portEXIT_CRITICAL(&s_lock);
     struct tm local;
@@ -217,6 +219,11 @@ static void record_sample(float lux)
     }
     s_status.night_anomaly = s_anomaly_count >= config.consecutive_anomaly_limit;
     portEXIT_CRITICAL(&s_lock);
+    if (first_sample || recovered) {
+        ESP_LOGI(TAG, "%s sample: %.1f lux (filtered %.1f lux, address 0x%02x)",
+                 first_sample ? "First valid" : "Recovered", lux, filtered,
+                 s_status.i2c_address);
+    }
 }
 
 static esp_err_t take_sample(float *lux)

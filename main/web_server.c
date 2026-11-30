@@ -1200,6 +1200,16 @@ static esp_err_t all_off_post(httpd_req_t *req)
                            send_json_error(req, "503 Service Unavailable", esp_err_to_name(err));
 }
 
+static esp_err_t all_on_post(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    uint32_t command_id = 0;
+    esp_err_t err = device_control_submit_target_state(SCHEDULE_TARGET_LIGHT_ALL, true,
+                                                       "web_all_on", &command_id);
+    return err == ESP_OK ? send_command_accepted(req, command_id) :
+                           send_json_error(req, "503 Service Unavailable", esp_err_to_name(err));
+}
+
 static esp_err_t control_result_get(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
@@ -1329,6 +1339,7 @@ esp_err_t web_server_start(void)
         {.uri = "/api/mapping", .method = HTTP_POST, .handler = mapping_post},
         {.uri = "/api/switch", .method = HTTP_POST, .handler = switch_post},
         {.uri = "/api/all-off", .method = HTTP_POST, .handler = all_off_post},
+        {.uri = "/api/all-on", .method = HTTP_POST, .handler = all_on_post},
         {.uri = "/api/control/result", .method = HTTP_GET, .handler = control_result_get},
 #endif
 #if LIGHTGW_HAS_SCHEDULER

@@ -27,6 +27,10 @@ stage5_destination = next(
     line for line in partitions_stage5.splitlines() if line.strip().startswith("zigbee_nvs,")
 )
 assert ",  data, nvs," in stage5_destination and "0x10000" in stage5_destination
+assert "0x371000" in destination
+assert "0x371000" in stage5_destination
+assert "runtime_nvs, data, nvs,     0x361000" in partitions_stage5
+assert "ir_data,     data, nvs,     0x381000" in partitions_stage5
 assert '#define APP_ZIGBEE_STORAGE_PARTITION  "zigbee_nvs"' in config
 assert '#define APP_ZIGBEE_LEGACY_PARTITION   "zb_storage"' in config
 

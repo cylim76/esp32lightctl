@@ -16,8 +16,9 @@ class FlashModel:
         self.partitions = {
             "nvs": {"wifi": "office", "admin": "pbkdf2", "schedules": list(range(56))},
             "zb_storage": {"network": "coordinator-network"},
-            "ir_data": {"off_1": [9000, 4500], "off_2": [9100, 4400]},
             "runtime_nvs": {"completed_targets": 0x15},
+            "zigbee_nvs": {"network": "coordinator-network-v2"},
+            "ir_data": {"off_1": [9000, 4500], "off_2": [9100, 4400]},
             "sensor_nvs": {
                 "bh1750_ext": {"enabled": True, "threshold": 8.5, "calibration": [0.2, 12, 11, 13, 35]},
                 "sht31_ext": {"enabled": False, "sample_period": 45},
@@ -36,7 +37,7 @@ def main() -> None:
     partition_table = read("partitions_stage5.csv")
     expected_order = [
         "nvs", "phy_init", "factory", "zb_storage", "zb_fct", "coredump",
-        "ir_data", "runtime_nvs", "sensor_nvs", "cloud_nvs",
+        "runtime_nvs", "zigbee_nvs", "ir_data", "sensor_nvs", "cloud_nvs",
     ]
     positions = [partition_table.index(name) for name in expected_order]
     assert positions == sorted(positions)
@@ -59,6 +60,7 @@ def main() -> None:
     core_view = flash.flash_variant("CORE")
     assert core_view["nvs"] == before["nvs"]
     assert core_view["zb_storage"] == before["zb_storage"]
+    assert core_view["zigbee_nvs"] == before["zigbee_nvs"]
     assert core_view["ir_data"] == before["ir_data"]
     assert core_view["runtime_nvs"] == before["runtime_nvs"]
     assert core_view["sensor_nvs"] == before["sensor_nvs"]
