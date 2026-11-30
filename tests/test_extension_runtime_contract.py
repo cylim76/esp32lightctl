@@ -34,6 +34,7 @@ for route in (
     assert route in server
 assert server.count("if (!backup_authorized(req)) return ESP_OK;") >= 7
 assert "Module is not included in this firmware" in server
+assert 'cJSON_AddNumberToObject(root, "uptime_ms", esp_timer_get_time() / 1000)' in server
 
 # Drivers perform actual measurement commands and retain only bounded RAM
 # history. Probe-only implementations do not satisfy these checks.
@@ -53,5 +54,14 @@ for label in ("当前固件不包含", "用户已启用", "运行中", "最近�
 assert "整体环境光照异常" in page
 assert "不代表空调实际状态" in page
 assert "编译成功不等于云端功能可用" in page
+
+# The operation page uses device uptime timestamps, not the browser clock, to
+# show sample freshness and continues advancing the age between API polls.
+assert "operationLuxAge" in page
+assert "operationClimateAge" in page
+assert "formatSampleAge" in page
+assert "last_success_uptime_ms" in page
+assert "setInterval(updateEnvironmentAges,1000)" in page
+assert "亮度</div>" in page
 
 print("EXTENSION_RUNTIME_CONTRACT PASS")

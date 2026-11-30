@@ -862,6 +862,7 @@ static esp_err_t extensions_get(httpd_req_t *req)
     cJSON *root = cJSON_CreateObject();
     if (!root) return ESP_ERR_NO_MEM;
     cJSON_AddTrueToObject(root, "ok");
+    cJSON_AddNumberToObject(root, "uptime_ms", esp_timer_get_time() / 1000);
     cJSON *modules = cJSON_AddObjectToObject(root, "modules");
     add_extension_module_json(modules, "bh1750", &snapshot.modules[EXTENSION_MODULE_BH1750]);
     add_extension_module_json(modules, "sht31", &snapshot.modules[EXTENSION_MODULE_SHT31]);
