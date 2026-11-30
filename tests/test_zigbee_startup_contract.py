@@ -73,9 +73,9 @@ assert "开放 Zigbee 配对 180 秒" in page
 assert ">全部关闭</button>" in page
 assert "确认执行全部关闭？" in page
 assert ">全部开启</button>" in page
-assert "确认同时开启三个照明回路？" in page
 assert 'grid-template-columns:2fr 1fr' in page
 assert '"/api/all-on"' in web
+assert "确认同时开启三个照明回路" not in page
 assert 'device_control_submit_target_state(SCHEDULE_TARGET_LIGHT_ALL, true' in web
 assert "全部关灯" not in page and "也不控制空调" not in page
 assert "Aqara 智能开关 D1" in page
