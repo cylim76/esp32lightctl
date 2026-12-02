@@ -64,6 +64,9 @@ void app_main(void)
         ESP_LOGE(TAG, "IR subsystem disabled: %s; lighting and Web remain available", esp_err_to_name(err));
     }
 #endif
+#if LIGHTGW_HAS_CONTROL
+    ESP_ERROR_CHECK(device_control_start());
+#endif
 #if LIGHTGW_HAS_RF433
     err = rf433_manager_start();
     if (err != ESP_OK) {
@@ -71,9 +74,6 @@ void app_main(void)
         ESP_LOGE(TAG, "433 MHz receiver disabled: %s; all Core services remain available",
                  esp_err_to_name(err));
     }
-#endif
-#if LIGHTGW_HAS_CONTROL
-    ESP_ERROR_CHECK(device_control_start());
 #endif
     /* Optional modules are one-way clients of Core services. Their manager
        always returns success so missing experiments cannot prevent startup. */

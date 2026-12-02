@@ -8,6 +8,7 @@
 #include "ir_learning_policy.h"
 #include "ir_types.h"
 #include "rf433_decoder.h"
+#include "rf433_gesture.h"
 #include "backup_integrity.h"
 #include "bh1750_protocol.h"
 #include "freertos/FreeRTOS.h"
@@ -570,6 +571,51 @@ static void test_rf433_raw_repeat_tolerates_capture_phase(void)
     CHECK(!rf433_frames_similar(&reference, &shifted));
 }
 
+static void test_rf433_single_click_waits_for_double_window(void)
+{
+    rf433_gesture_state_t state;
+    rf433_gesture_event_t event;
+    rf433_gesture_init(&state);
+    CHECK(rf433_gesture_accept_frame(&state, 0, 0));
+    CHECK(rf433_gesture_accept_frame(&state, 0, 30));
+    CHECK(rf433_gesture_accept_frame(&state, 0, 60));
+    CHECK(!rf433_gesture_poll(&state, 239, &event));
+    CHECK(!rf433_gesture_poll(&state, 240, &event));
+    CHECK(!rf433_gesture_poll(&state, 689, &event));
+    CHECK(rf433_gesture_poll(&state, 690, &event));
+    CHECK(event.remote_index == 0 && event.gesture == RF433_GESTURE_SINGLE);
+}
+
+static void test_rf433_double_click_suppresses_first_click(void)
+{
+    rf433_gesture_state_t state;
+    rf433_gesture_event_t event;
+    rf433_gesture_init(&state);
+    CHECK(rf433_gesture_accept_frame(&state, 2, 0));
+    CHECK(rf433_gesture_accept_frame(&state, 2, 30));
+    CHECK(!rf433_gesture_poll(&state, 210, &event));
+    CHECK(rf433_gesture_accept_frame(&state, 2, 500));
+    CHECK(rf433_gesture_accept_frame(&state, 2, 530));
+    CHECK(!rf433_gesture_poll(&state, 670, &event));
+    CHECK(rf433_gesture_poll(&state, 710, &event));
+    CHECK(event.remote_index == 2 && event.gesture == RF433_GESTURE_DOUBLE);
+}
+
+static void test_rf433_long_press_is_one_bounded_event(void)
+{
+    rf433_gesture_state_t state;
+    rf433_gesture_event_t event;
+    rf433_gesture_init(&state);
+    for (uint32_t now = 0; now <= 1050; now += 150) {
+        CHECK(rf433_gesture_accept_frame(&state, 5, now));
+        CHECK(!rf433_gesture_poll(&state, now, &event));
+    }
+    CHECK(rf433_gesture_poll(&state, 1230, &event));
+    CHECK(event.remote_index == 5 && event.gesture == RF433_GESTURE_LONG);
+    CHECK(event.held_ms == 1050 && event.repeat_frames == 8);
+    CHECK(!rf433_gesture_poll(&state, 5000, &event));
+}
+
 static void test_ir_manual_scene_and_scheduler_safety_policy(void)
 {
     CHECK(IR_ACTIVE_OFF_CODE_SLOT_COUNT == 1);
@@ -643,6 +689,9 @@ void app_main(void)
     RUN(test_rf433_ev1527_like_decode_and_repeat_match);
     RUN(test_rf433_pt2262_like_tristate_decode);
     RUN(test_rf433_raw_repeat_tolerates_capture_phase);
+    RUN(test_rf433_single_click_waits_for_double_window);
+    RUN(test_rf433_double_click_suppresses_first_click);
+    RUN(test_rf433_long_press_is_one_bounded_event);
     RUN(test_ir_manual_scene_and_scheduler_safety_policy);
     RUN(test_ir_learning_ignores_interleaved_partial_frames);
     RUN(test_rainmaker_control_policy);

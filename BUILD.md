@@ -268,6 +268,17 @@ COM9 实机已非擦除烧录同源码的 CORE_SENSOR 镜像；DS3231、BH1750�
 | Stage 5 | BUILD PASS | 1,480,096 B (`0x1695a0`) | 53% | `6313e3597b0334c20256863071215142dbc414692f2f65f26df815451374eeed` |
 | FULL | BUILD PASS | 2,251,872 B (`0x225c60`) | 28% | `a59970e10c9312cd5b8c5fed121a1d7234bdb3d18440f44131b81bd095bdcf70` |
 
+### RF433 六遥控器管理增量构建（2026-12-02）
+
+本轮使用 ESP-IDF 5.5.4 真实构建；开发板未连接，因此没有执行烧录或新增硬件 PASS。
+
+| 构建 | 结果 | 应用 `.bin` | Flash Code | 静态 DIRAM | 应用分区余量 | SHA-256 |
+|---|---|---:|---:|---:|---:|---|
+| Stage 5 | BUILD PASS | 1,492,480 B (`0x16c600`) | 1,347,770 B | 221,918 B | 53% | `32d778feb4af1e362162601dc9a300a29c7b8c76606e9adbde79721a9887e640` |
+| FULL | BUILD PASS | 2,264,224 B (`0x228ca0`) | 2,090,956 B | 253,342 B | 28% | `d21d6d964b3a215072250fa80a2c308c7b2bdd638475e928420d2ec16e110fa5` |
+
+RF433 契约测试、Flash/NVS 静态审计、Web JavaScript 解析、变体契约和 CI 工作流契约均 PASS。单击/双击/长按状态机此前已在真实 ESP32-C6 C 测试镜像中运行通过；六遥控器 NVS 恢复和灯光动作的现场端到端测试仍为 NOT TESTED。
+
 FULL 的 `idf.py size`：Flash Code 2,078,602 B；静态 DIRAM 248,766 B（BSS 75,608 B、Data 19,424 B、IRAM Text 153,734 B）；总镜像内容 2,251,760 B。该数字只表示静态链接结果，RXB5 接收、学习时的运行时 Heap 和任务栈仍需上板测量。
 
 ESP32-C6 生产 C 测试镜像真实构建通过，包含 EV1527-like、PT2262-like、抖动匹配和 RAW 捕获相位偏移测试。Windows 本机 QEMU 9.2.2 下载完成后因系统加载错误退出，故本轮不把 C 测试运行标记为 QEMU PASS；GitHub Actions 保留动态测试计数和实际 QEMU 执行。所有源码/接口/存储/备份/时间/扩展/RainMaker 契约、调度模拟与 Web JavaScript 解析均实际执行 PASS。未烧录本轮固件，RXB5 硬件状态为 `NOT TESTED`。

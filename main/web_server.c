@@ -1188,14 +1188,35 @@ static esp_err_t rf433_status_get(httpd_req_t *req)
     cJSON_AddNumberToObject(root, "learning_repeats", status.learning_repeats);
     cJSON_AddNumberToObject(root, "learning_repeats_required", status.learning_repeats_required);
     cJSON_AddNumberToObject(root, "learning_remaining_seconds", status.learning_remaining_seconds);
+    cJSON_AddNumberToObject(root, "learning_remote", status.learning_remote_index);
     cJSON_AddNumberToObject(root, "frames_received", status.frames_received);
     cJSON_AddNumberToObject(root, "frames_decoded", status.frames_decoded);
     cJSON_AddNumberToObject(root, "noise_frames_dropped", status.noise_frames_dropped);
     cJSON_AddNumberToObject(root, "queue_overruns", status.queue_overruns);
     cJSON_AddNumberToObject(root, "last_frame_uptime_ms", status.last_frame_uptime_ms);
+    cJSON_AddNumberToObject(root, "last_remote", status.last_remote_index);
+    cJSON_AddStringToObject(root, "last_gesture", rf433_gesture_name(status.last_gesture));
+    cJSON_AddNumberToObject(root, "last_action_id", status.last_action);
+    cJSON_AddStringToObject(root, "last_action", rf433_action_name(status.last_action));
+    cJSON_AddNumberToObject(root, "last_action_uptime_ms", status.last_action_uptime_ms);
+    cJSON_AddNumberToObject(root, "last_command_id", status.last_command_id);
     cJSON_AddStringToObject(root, "last_error", status.last_error);
     add_rf433_frame_json(root, "last_frame", &status.last_frame, true);
     add_rf433_frame_json(root, "candidate", &status.candidate, false);
+    cJSON *remotes = cJSON_AddArrayToObject(root, "remotes");
+    for (uint8_t index = 0; index < RF433_REMOTE_COUNT; ++index) {
+        rf433_remote_profile_t profile = {0};
+        (void)rf433_manager_get_profile(index, &profile);
+        cJSON *item = cJSON_CreateObject();
+        cJSON_AddItemToArray(remotes, item);
+        cJSON_AddNumberToObject(item, "index", index);
+        cJSON_AddBoolToObject(item, "configured", profile.configured);
+        cJSON_AddStringToObject(item, "name", profile.configured ? profile.name : "");
+        cJSON_AddNumberToObject(item, "single_action", profile.actions[RF433_GESTURE_SINGLE]);
+        cJSON_AddNumberToObject(item, "double_action", profile.actions[RF433_GESTURE_DOUBLE]);
+        cJSON_AddNumberToObject(item, "long_action", profile.actions[RF433_GESTURE_LONG]);
+        add_rf433_frame_json(item, "signature", &profile.signature, false);
+    }
     char *text = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     if (!text) return ESP_ERR_NO_MEM;
@@ -1211,14 +1232,17 @@ static esp_err_t rf433_learn_post(httpd_req_t *req)
     if (!authorized(req)) return ESP_OK;
     cJSON *json = receive_json(req);
     cJSON *seconds = json ? cJSON_GetObjectItem(json, "seconds") : NULL;
+    cJSON *remote = json ? cJSON_GetObjectItem(json, "remote") : NULL;
     int timeout = cJSON_IsNumber(seconds) ? seconds->valueint : APP_RF433_LEARN_TIMEOUT_SECONDS;
+    int remote_index = cJSON_IsNumber(remote) ? remote->valueint : -1;
     cJSON_Delete(json);
-    if (timeout < 5 || timeout > 120) {
-        return send_json_error(req, "400 Bad Request", "learning timeout must be 5..120 seconds");
+    if (remote_index < 0 || remote_index >= RF433_REMOTE_COUNT || timeout < 5 || timeout > 120) {
+        return send_json_error(req, "400 Bad Request",
+                               "remote must be 0..5 and learning timeout 5..120 seconds");
     }
-    esp_err_t err = rf433_manager_begin_learning((uint32_t)timeout);
+    esp_err_t err = rf433_manager_begin_learning((uint8_t)remote_index, (uint32_t)timeout);
     return err == ESP_OK ? httpd_resp_sendstr(req,
-        "{\"ok\":true,\"message\":\"433 learning armed; press the same remote key once and wait for three matching repeats\"}") :
+        "{\"ok\":true,\"message\":\"433 learning armed; press the remote key until the candidate is ready\"}") :
         send_json_error(req, "409 Conflict", esp_err_to_name(err));
 }
 
@@ -1229,6 +1253,87 @@ static esp_err_t rf433_cancel_post(httpd_req_t *req)
     return err == ESP_OK ? httpd_resp_sendstr(req,
         "{\"ok\":true,\"message\":\"433 learning cancelled; background diagnostics continue\"}") :
         send_json_error(req, "409 Conflict", esp_err_to_name(err));
+}
+
+static bool rf433_profile_fields(cJSON *json, int *remote, const char **name,
+                                 rf433_action_t *single_action,
+                                 rf433_action_t *double_action,
+                                 rf433_action_t *long_action)
+{
+    cJSON *remote_json = cJSON_GetObjectItem(json, "remote");
+    cJSON *name_json = cJSON_GetObjectItem(json, "name");
+    cJSON *single_json = cJSON_GetObjectItem(json, "single_action");
+    cJSON *double_json = cJSON_GetObjectItem(json, "double_action");
+    cJSON *long_json = cJSON_GetObjectItem(json, "long_action");
+    if (!cJSON_IsNumber(remote_json) || remote_json->valuedouble != remote_json->valueint ||
+        remote_json->valueint < 0 || remote_json->valueint >= RF433_REMOTE_COUNT ||
+        !cJSON_IsString(name_json) || !name_json->valuestring || !name_json->valuestring[0] ||
+        strlen(name_json->valuestring) >= RF433_REMOTE_NAME_LENGTH ||
+        !cJSON_IsNumber(single_json) || !cJSON_IsNumber(double_json) || !cJSON_IsNumber(long_json) ||
+        single_json->valuedouble != single_json->valueint ||
+        double_json->valuedouble != double_json->valueint ||
+        long_json->valuedouble != long_json->valueint ||
+        single_json->valueint < RF433_ACTION_NONE ||
+        single_json->valueint > RF433_ACTION_LIGHT_RIGHT_OFF ||
+        double_json->valueint < RF433_ACTION_NONE ||
+        double_json->valueint > RF433_ACTION_LIGHT_RIGHT_OFF ||
+        long_json->valueint < RF433_ACTION_NONE ||
+        long_json->valueint > RF433_ACTION_LIGHT_RIGHT_OFF) return false;
+    *remote = remote_json->valueint;
+    *name = name_json->valuestring;
+    *single_action = (rf433_action_t)single_json->valueint;
+    *double_action = (rf433_action_t)double_json->valueint;
+    *long_action = (rf433_action_t)long_json->valueint;
+    return true;
+}
+
+static esp_err_t rf433_profile_post(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    cJSON *json = receive_json(req);
+    cJSON *operation = json ? cJSON_GetObjectItem(json, "operation") : NULL;
+    if (!cJSON_IsString(operation) || !operation->valuestring) {
+        cJSON_Delete(json);
+        return send_json_error(req, "400 Bad Request", "operation must be save, update or delete");
+    }
+    esp_err_t err = ESP_ERR_INVALID_ARG;
+    const char *message = "remote profile updated";
+    cJSON *remote_json = cJSON_GetObjectItem(json, "remote");
+    if (strcmp(operation->valuestring, "delete") == 0) {
+        if (!cJSON_IsNumber(remote_json) || remote_json->valuedouble != remote_json->valueint ||
+            remote_json->valueint < 0 || remote_json->valueint >= RF433_REMOTE_COUNT) {
+            cJSON_Delete(json);
+            return send_json_error(req, "400 Bad Request", "remote must be 0..5");
+        }
+        err = rf433_manager_delete_profile((uint8_t)remote_json->valueint);
+        message = "remote profile deleted";
+    } else {
+        int remote_index;
+        const char *name;
+        rf433_action_t single_action, double_action, long_action;
+        if (!rf433_profile_fields(json, &remote_index, &name, &single_action,
+                                  &double_action, &long_action)) {
+            cJSON_Delete(json);
+            return send_json_error(req, "400 Bad Request", "invalid remote name or action mapping");
+        }
+        if (strcmp(operation->valuestring, "save") == 0) {
+            err = rf433_manager_save_candidate((uint8_t)remote_index, name, single_action,
+                                               double_action, long_action);
+            message = "learned remote code and actions saved";
+        } else if (strcmp(operation->valuestring, "update") == 0) {
+            err = rf433_manager_update_profile((uint8_t)remote_index, name, single_action,
+                                               double_action, long_action);
+        }
+    }
+    ESP_LOGI(TAG, "RF433 profile %s: remote=%d result=%s",
+             operation && operation->valuestring ? operation->valuestring : "unknown",
+             cJSON_IsNumber(remote_json) ? remote_json->valueint : -1,
+             esp_err_to_name(err));
+    cJSON_Delete(json);
+    if (err != ESP_OK) return send_json_error(req, "409 Conflict", esp_err_to_name(err));
+    char response[128];
+    snprintf(response, sizeof(response), "{\"ok\":true,\"message\":\"%s\"}", message);
+    return httpd_resp_sendstr(req, response);
 }
 #endif
 
@@ -1459,10 +1564,12 @@ static esp_err_t schedule_post(httpd_req_t *req)
 
 esp_err_t web_server_start(void)
 {
-    enum { WEB_MAX_URI_HANDLERS = 44 };
+    enum { WEB_MAX_URI_HANDLERS = 45 };
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.max_uri_handlers = WEB_MAX_URI_HANDLERS;
     cfg.stack_size = 8192;
+    cfg.lru_purge_enable = true;
+    cfg.send_wait_timeout = 5;
     ESP_RETURN_ON_ERROR(httpd_start(&s_server, &cfg), TAG, "HTTP server start");
     const httpd_uri_t handlers[] = {
         {.uri = "/", .method = HTTP_GET, .handler = index_get},
@@ -1510,6 +1617,7 @@ esp_err_t web_server_start(void)
         {.uri = "/api/rf433/status", .method = HTTP_GET, .handler = rf433_status_get},
         {.uri = "/api/rf433/learn", .method = HTTP_POST, .handler = rf433_learn_post},
         {.uri = "/api/rf433/cancel", .method = HTTP_POST, .handler = rf433_cancel_post},
+        {.uri = "/api/rf433/profile", .method = HTTP_POST, .handler = rf433_profile_post},
 #endif
     };
     _Static_assert(sizeof(handlers) / sizeof(handlers[0]) <= WEB_MAX_URI_HANDLERS,

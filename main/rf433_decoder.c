@@ -146,7 +146,13 @@ bool rf433_frames_similar(const rf433_frame_t *left, const rf433_frame_t *right)
 {
     if (!left || !right) return false;
     if (left->bit_count && right->bit_count) {
-        return left->bit_count == right->bit_count &&
+        uint8_t difference = left->bit_count > right->bit_count ?
+                             left->bit_count - right->bit_count :
+                             right->bit_count - left->bit_count;
+        /* Captures of a code with a leading zero can occasionally decode as
+           23 or 24 bits. Treat that one-bit length variation as the same
+           remote only when the decoded value and protocol agree. */
+        return difference <= 1 && left->protocol == right->protocol &&
                left->decoded_value == right->decoded_value;
     }
     if (left->pulse_count < 16 || right->pulse_count < 16) return false;
