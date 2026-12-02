@@ -282,3 +282,14 @@ RF433 契约测试、Flash/NVS 静态审计、Web JavaScript 解析、变体契�
 FULL 的 `idf.py size`：Flash Code 2,078,602 B；静态 DIRAM 248,766 B（BSS 75,608 B、Data 19,424 B、IRAM Text 153,734 B）；总镜像内容 2,251,760 B。该数字只表示静态链接结果，RXB5 接收、学习时的运行时 Heap 和任务栈仍需上板测量。
 
 ESP32-C6 生产 C 测试镜像真实构建通过，包含 EV1527-like、PT2262-like、抖动匹配和 RAW 捕获相位偏移测试。Windows 本机 QEMU 9.2.2 下载完成后因系统加载错误退出，故本轮不把 C 测试运行标记为 QEMU PASS；GitHub Actions 保留动态测试计数和实际 QEMU 执行。所有源码/接口/存储/备份/时间/扩展/RainMaker 契约、调度模拟与 Web JavaScript 解析均实际执行 PASS。未烧录本轮固件，RXB5 硬件状态为 `NOT TESTED`。
+
+## 局域网设备控制 API 构建（2026-12-02）
+
+当前正式构建范围仅保留 Stage 5 与 FULL；Stage 1～4 及 CORE 系列不再由本地 `check-all.bat` 或 GitHub Actions 构建和发布。
+
+| 固件 | 结果 | BIN 大小 | 应用分区余量 | SHA-256 |
+|---|---|---:|---:|---|
+| Stage 5 (`0.12.1-stage5`) | BUILD PASS | 1,508,752 B | 1,636,976 B（52%） | `ebb153d9aaaee297b90643b7fc5d369be39b57a1356b85723692161cc0580400` |
+| FULL (`0.12.1-full`) | BUILD PASS | 2,280,496 B | 865,232 B（28%） | `3136a4ab6a7f515c6d5fd5684abc01b45d63699c4057cc72e30f17debfeadfab` |
+
+Stage 5 的 `check_sizes.py` 报告镜像 `0x170590`、3 MiB 应用分区剩余 `0x18fa70`；FULL 报告镜像 `0x22cc30`、剩余 `0xd33d0`。生产 C 测试固件已针对 ESP32-C6 与 ESP32-C3 编译通过；本地 QEMU 运行器未安装，动态执行由 GitHub Actions 完成。小智机器人端到端调用仍为 `NOT TESTED`。

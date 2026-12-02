@@ -23,6 +23,7 @@ jobs:
       - run: python tests/test_variant_rollback.py
       - run: python tests/test_backup_contract.py
       - run: python tests/test_auth_contract.py
+      - run: python tests/test_local_api_contract.py
       - run: python tests/test_time_manager_contract.py
       - run: python tests/test_zigbee_startup_contract.py
       - run: python tests/test_zigbee_migration_contract.py
@@ -42,17 +43,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [1, 2, 3, 4, 5]
+        include:
+          - name: Stage 5
+            build_dir: build-ci-stage5
+            cmake_arg: -D LIGHTGW_STAGE=5
+          - name: FULL
+            build_dir: build-ci-full
+            cmake_arg: -D LIGHTGW_VARIANT=FULL
     steps:
       - uses: actions/checkout@v4
-      - name: Build and measure Stage ${{ matrix.stage }}
+      - name: Build and measure ${{ matrix.name }}
         shell: bash
         run: |
           . "$IDF_PATH/export.sh"
           command -v idf.py
-          idf.py -B build-ci-stage${{ matrix.stage }} -D LIGHTGW_STAGE=${{ matrix.stage }} build
-          idf.py -B build-ci-stage${{ matrix.stage }} size
-          idf.py -B build-ci-stage${{ matrix.stage }} size-components
+          idf.py -B ${{ matrix.build_dir }} ${{ matrix.cmake_arg }} build
+          idf.py -B ${{ matrix.build_dir }} size
+          idf.py -B ${{ matrix.build_dir }} size-components
 
   c-tests-build:
     runs-on: ubuntu-latest
@@ -66,24 +73,6 @@ jobs:
           command -v idf.py
           idf.py -B build-quality-c6 -DIDF_TARGET=esp32c6 build
         working-directory: tests/phase_a_app
-
-  variants:
-    runs-on: ubuntu-latest
-    container: espressif/idf:v5.5.1
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [CORE, CORE_SENSOR, CORE_CLOUD, FULL]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build and measure ${{ matrix.variant }}
-        shell: bash
-        run: |
-          . "$IDF_PATH/export.sh"
-          command -v idf.py
-          idf.py -B build-ci-variant-${{ matrix.variant }} -D LIGHTGW_VARIANT=${{ matrix.variant }} build
-          idf.py -B build-ci-variant-${{ matrix.variant }} size
-          idf.py -B build-ci-variant-${{ matrix.variant }} size-components
 
   c-tests-qemu:
     runs-on: ubuntu-latest

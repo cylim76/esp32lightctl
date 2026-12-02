@@ -33,6 +33,8 @@
 - Coordinator 建网、180 秒允许入网、设备 announce、Active Endpoint/Simple Descriptor/model 发现。
 - Stage 3 的 QBKG25LM 诊断发现模式；Stage 4 的三路映射人工确认门禁、On/Off 控制、初始状态读取、属性上报和命令后回读。
 - Web、调度器和后续云端入口统一经过 Device Control Service；每个命令拥有 ID，并区分 `PENDING`、`SENT`、`CONFIRMED`、`FAILED` 与实际状态 `UNKNOWN`。
+- 网关提供独立的局域网设备控制 API，可供未来的小智机器人调用三路照明、全部照明及已学习的空调场景。机器人密钥只显示一次，NVS 仅保存 SHA-256 摘要；接口、认证和命令结果语义见 [LOCAL_CONTROL_API.md](LOCAL_CONTROL_API.md)。
+- 当前维护和发布的网关固件仅为 **Stage 5** 与 **FULL**。Stage 1～4 的历史兼容源码不再作为构建或发布目标；自动检查只构建 Stage 5、FULL 和生产 C 测试固件。
 - Zigbee 状态按 IEEE/短地址/端点隔离并记录更新时间；过期、回读超时、设备重新 announce 或短地址复用时，旧 OFF 不得确认本次关灯成功。
 - Zigbee 2.x 栈网络数据保存在 `zigbee_nvs` 分区；升级时从旧 `zb_storage` 非破坏迁移，旧分区保留用于回退。应用设备表、Wi-Fi 和定时设置保存在 NVS。
 - 左/中/右、全部灯光、空调 1、空调 2、空调组各自最多 8 条计划；每条保存目标、启用状态、时分、星期、有限重试及补执行窗口。灯光使用目标端点的明确 OFF，空调只重放已确认保存的 OFF 学习码。
@@ -62,6 +64,8 @@ main/
   zigbee_state_cache.c   多设备/端点隔离、有效期、回读超时
   device_control.c       Web/调度器共用的异步命令队列
   device_state.c         命令生命周期与结果历史
+  local_api_auth.c       机器人 API 密钥摘要、轮换与撤销
+  local_api_token.c      API 密钥格式、SHA-256 与恒定时间校验
   scheduler.c            唯一自动关闭执行器、有限重试/补执行
   ir_receiver.c          RMT RX、长帧采集、LG 候选识别
   ir_transmitter.c       RMT TX、载波、原始码重放和安全限制

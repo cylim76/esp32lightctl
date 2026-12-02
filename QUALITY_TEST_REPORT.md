@@ -259,3 +259,12 @@ QEMU 测试直接编译生产文件 `zigbee_state_cache.c`、`device_state.c` �
 - SOFTWARE TEST PASS：全部 Python 契约、备份恢复、时间/调度模拟和 Web JavaScript 解析通过；新增 C 测试源码已编译进测试镜像。
 - QEMU 本机运行：BLOCKED。官方 QEMU 9.2.2 工具在当前 Windows 上以系统加载错误退出并被安装器移除；未把“测试镜像构建成功”记录为 QEMU 运行通过。
 - HARDWARE：NOT TESTED。RXB5 尚未焊接，本轮未烧录；后续按 `RF433_TEST_PLAN.md` 检查 3.3 V 电平、背景噪声、三次重复、协议稳定性和 Wi-Fi/Zigbee/IR 并发。
+
+## 局域网设备控制 API（2026-12-02）
+
+- IMPLEMENTED：管理员可在 Web 页面生成、轮换或撤销独立机器人密钥；NVS 仅保存 SHA-256 校验摘要，明文只显示一次且不进入配置备份。
+- IMPLEMENTED：`/api/v1/status`、`/api/v1/control`、`/api/v1/control/result` 复用 Device Control Service，支持三路灯、全部灯及已学习的空调明确场景，不支持 Toggle 或空调通用 ON。
+- SOFTWARE TEST PASS：API/认证/CI/RF433/扩展/RainMaker 契约及 Web JavaScript 解析通过；新增令牌 C 测试已编译进 ESP32-C6 与 ESP32-C3 测试镜像。
+- BUILD PASS：Stage 5 为 1,508,752 B，SHA-256 `ebb153d9aaaee297b90643b7fc5d369be39b57a1356b85723692161cc0580400`；FULL 为 2,280,496 B，SHA-256 `3136a4ab6a7f515c6d5fd5684abc01b45d63699c4057cc72e30f17debfeadfab`。
+- 本地 QEMU 运行器已按磁盘清理要求移除，本轮未重新安装；C6/C3 测试镜像 BUILD PASS，QEMU 运行等待 GitHub Actions。小智机器人实机调用、局域网隔离、重复语音抑制与网关 IP 变化均为 NOT TESTED。
+- 构建范围纠正：自动检查和 CI 只构建 Stage 5、FULL 与生产 C 测试固件，不再构建或发布 Stage 1～4、CORE/CORE_SENSOR/CORE_CLOUD 历史目标。

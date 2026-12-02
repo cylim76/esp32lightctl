@@ -1,8 +1,8 @@
 @echo off
 setlocal
 set "STAGE=%~1"
-if "%STAGE%"=="" set "STAGE=4"
-if not "%STAGE%"=="1" if not "%STAGE%"=="2" if not "%STAGE%"=="3" if not "%STAGE%"=="4" if not "%STAGE%"=="5" goto usage
+if "%STAGE%"=="" set "STAGE=5"
+if not "%STAGE%"=="5" goto usage
 call "%~dp0load-idf-env.bat" || goto no_idf
 :have_idf
 for /f "delims=" %%I in ('where ninja.exe') do if not defined NINJA_EXE set "NINJA_EXE=%%I"
@@ -23,7 +23,8 @@ if exist "%~dp0managed_components\espressif__mdns\CMakeLists.txt" if exist "%~dp
 idf.py --no-ccache -D "CMAKE_MAKE_PROGRAM=%NINJA_EXE%" -D "LIGHTGW_TOOLCHAIN_BIN=%RISCV_BIN%" -B build-stage%STAGE% -D LIGHTGW_STAGE=%STAGE% build
 exit /b %errorlevel%
 :usage
-echo Usage: build-stage.bat ^<1^|2^|3^|4^|5^>
+echo Usage: build-stage.bat 5
+echo Legacy Stage 1-4 firmware builds are no longer published. Use Stage 5 or FULL.
 exit /b 2
 :no_idf
 echo ERROR: idf.py was not found. Install ESP-IDF under ESP32\tools or run export.bat first.

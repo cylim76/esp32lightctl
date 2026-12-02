@@ -7,6 +7,7 @@
 #include "ir_control_policy.h"
 #include "ir_learning_policy.h"
 #include "ir_types.h"
+#include "local_api_token.h"
 #include "rf433_decoder.h"
 #include "rf433_gesture.h"
 #include "backup_integrity.h"
@@ -462,6 +463,25 @@ static void test_backup_sha256_and_tamper_detection(void)
     CHECK(!backup_integrity_sha256_matches(data, sizeof(data), "bad"));
 }
 
+static void test_local_api_token_validation_and_constant_time_verifier(void)
+{
+    uint8_t raw[LOCAL_API_TOKEN_BYTES];
+    for (size_t i = 0; i < sizeof(raw); ++i) raw[i] = (uint8_t)i;
+    char token[LOCAL_API_TOKEN_HEX_LENGTH + 1];
+    local_api_token_encode(raw, token);
+    CHECK(strcmp(token, "000102030405060708090a0b0c0d0e0f"
+                        "101112131415161718191a1b1c1d1e1f") == 0);
+    CHECK(local_api_token_valid(token));
+    uint8_t digest[LOCAL_API_TOKEN_DIGEST_BYTES];
+    CHECK(local_api_token_digest(token, digest) == ESP_OK);
+    CHECK(local_api_token_matches(token, digest));
+    token[7] = token[7] == '0' ? '1' : '0';
+    CHECK(!local_api_token_matches(token, digest));
+    token[0] = 'A';
+    CHECK(!local_api_token_valid(token));
+    CHECK(!local_api_token_valid("short"));
+}
+
 static void test_bh1750_decode_validation_and_filter(void)
 {
     float lux = bh1750_protocol_decode_lux(0x01, 0x20);
@@ -683,6 +703,7 @@ void app_main(void)
     RUN(test_scheduler_all_56_entries_restart);
     RUN(test_scheduler_high_frequency_identical_updates);
     RUN(test_backup_sha256_and_tamper_detection);
+    RUN(test_local_api_token_validation_and_constant_time_verifier);
     RUN(test_bh1750_decode_validation_and_filter);
     RUN(test_sht31_crc_and_decode);
     RUN(test_esp32c6_rmt_rx_filter_contract);

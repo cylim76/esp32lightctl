@@ -29,7 +29,14 @@ if(lightgw_build_stage GREATER_EQUAL 2)
     list(APPEND app_requires espressif__esp-zigbee-lib)
 endif()
 if(lightgw_build_stage GREATER_EQUAL 4)
-    list(APPEND app_sources "scheduler.c" "scheduler_persistence.c" "device_control.c" "device_state.c")
+    list(APPEND app_sources
+        "scheduler.c"
+        "scheduler_persistence.c"
+        "device_control.c"
+        "device_state.c"
+        "local_api_token.c"
+        "local_api_auth.c"
+    )
 endif()
 if(lightgw_build_stage GREATER_EQUAL 5)
     list(APPEND app_sources

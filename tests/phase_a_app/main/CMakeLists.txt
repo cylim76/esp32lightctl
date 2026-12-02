@@ -8,6 +8,7 @@ idf_component_register(
         "../../../main/scheduler_persistence.c"
         "../../../main/backup_integrity.c"
         "../../../main/auth_password.c"
+        "../../../main/local_api_token.c"
         "../../../main/ir_control_policy.c"
         "../../../main/ir_learning_policy.c"
         "../../../main/rf433_decoder.c"

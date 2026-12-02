@@ -4,8 +4,12 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 workflow = (ROOT / ".github/workflows/quality.yml").read_text(encoding="utf-8")
 
-assert "matrix:\n        stage: [1, 2, 3, 4, 5]" in workflow
-assert "matrix:\n        variant: [CORE, CORE_SENSOR, CORE_CLOUD, FULL]" in workflow
+assert "name: Stage 5" in workflow
+assert "cmake_arg: -D LIGHTGW_STAGE=5" in workflow
+assert "name: FULL" in workflow
+assert "cmake_arg: -D LIGHTGW_VARIANT=FULL" in workflow
+assert "LIGHTGW_STAGE=4" not in workflow
+assert "CORE_SENSOR" not in workflow
 
 # Every shell block that invokes idf.py in the ESP-IDF container must first
 # activate the image's toolchain in the same block. Environment changes made

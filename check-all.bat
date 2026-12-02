@@ -14,6 +14,7 @@ python tests\test_variant_contract.py || exit /b 1
 python tests\test_variant_rollback.py || exit /b 1
 python tests\test_backup_contract.py || exit /b 1
 python tests\test_auth_contract.py || exit /b 1
+python tests\test_local_api_contract.py || exit /b 1
 python tests\test_time_manager_contract.py || exit /b 1
 python tests\test_zigbee_startup_contract.py || exit /b 1
 python tests\test_zigbee_migration_contract.py || exit /b 1
@@ -40,17 +41,13 @@ pushd tests\phase_a_app
 idf.py --no-ccache -B build-quality-c6 -DIDF_TARGET=esp32c6 build || (popd & exit /b 1)
 popd
 
-for %%S in (1 2 3 4 5) do (
-  idf.py --no-ccache -B build-quality-stage%%S -D LIGHTGW_STAGE=%%S build || exit /b 1
-  idf.py --no-ccache -B build-quality-stage%%S size || exit /b 1
-  idf.py --no-ccache -B build-quality-stage%%S size-components || exit /b 1
-)
+idf.py --no-ccache -B build-quality-stage5 -D LIGHTGW_STAGE=5 build || exit /b 1
+idf.py --no-ccache -B build-quality-stage5 size || exit /b 1
+idf.py --no-ccache -B build-quality-stage5 size-components || exit /b 1
 
-for %%V in (CORE CORE_SENSOR CORE_CLOUD FULL) do (
-  idf.py --no-ccache -B build-quality-variant-%%V -D LIGHTGW_VARIANT=%%V build || exit /b 1
-  idf.py --no-ccache -B build-quality-variant-%%V size || exit /b 1
-  idf.py --no-ccache -B build-quality-variant-%%V size-components || exit /b 1
-)
+idf.py --no-ccache -B build-quality-full -D LIGHTGW_VARIANT=FULL build || exit /b 1
+idf.py --no-ccache -B build-quality-full size || exit /b 1
+idf.py --no-ccache -B build-quality-full size-components || exit /b 1
 
 python tests\report_build_metrics.py || exit /b 1
 

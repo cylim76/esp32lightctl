@@ -21,6 +21,7 @@
 #include "stage_config.h"
 #if LIGHTGW_HAS_CONTROL
 #include "device_control.h"
+#include "local_api_auth.h"
 #endif
 #include "time_manager.h"
 #include "wifi_manager.h"
@@ -46,6 +47,9 @@ static uint8_t s_auth_session[AUTH_TOKEN_BYTES];
 static bool s_auth_session_valid;
 static int64_t s_auth_session_expires_us;
 static int64_t s_last_auth_attempt_us;
+#if LIGHTGW_HAS_CONTROL
+static int64_t s_last_local_api_control_us;
+#endif
 extern const unsigned char index_html_start[] asm("_binary_index_html_start");
 extern const unsigned char index_html_end[] asm("_binary_index_html_end");
 
@@ -150,6 +154,36 @@ denied:
     send_json_error(req, "401 Unauthorized", "Administrator login required");
     return false;
 }
+
+#if LIGHTGW_HAS_CONTROL
+static bool local_api_authorized(httpd_req_t *req)
+{
+    char token[LOCAL_API_TOKEN_HEX_LENGTH + 1] = {0};
+    size_t length = httpd_req_get_hdr_value_len(req, "X-LightGW-Token");
+    bool found = false;
+    if (length == LOCAL_API_TOKEN_HEX_LENGTH &&
+        httpd_req_get_hdr_value_str(req, "X-LightGW-Token", token, sizeof(token)) == ESP_OK) {
+        found = true;
+    } else {
+        length = httpd_req_get_hdr_value_len(req, "Authorization");
+        char authorization[LOCAL_API_TOKEN_HEX_LENGTH + 8] = {0};
+        if (length == LOCAL_API_TOKEN_HEX_LENGTH + 7 &&
+            httpd_req_get_hdr_value_str(req, "Authorization", authorization,
+                                        sizeof(authorization)) == ESP_OK &&
+            memcmp(authorization, "Bearer ", 7) == 0) {
+            memcpy(token, authorization + 7, LOCAL_API_TOKEN_HEX_LENGTH);
+            found = true;
+        }
+        memset(authorization, 0, sizeof(authorization));
+    }
+    const bool accepted = found && local_api_auth_verify(token);
+    memset(token, 0, sizeof(token));
+    if (accepted) return true;
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    send_json_error(req, "401 Unauthorized", "Valid local API token required");
+    return false;
+}
+#endif
 
 static cJSON *receive_json(httpd_req_t *req)
 {
@@ -1412,6 +1446,232 @@ static esp_err_t ir_send_post(httpd_req_t *req)
 #endif
 
 #if LIGHTGW_HAS_CONTROL
+static esp_err_t local_api_info_get(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    cJSON *root = cJSON_CreateObject();
+    if (!root) return ESP_ERR_NO_MEM;
+    cJSON_AddTrueToObject(root, "ok");
+    cJSON_AddNumberToObject(root, "api_version", 1);
+    cJSON_AddBoolToObject(root, "enabled", local_api_auth_enabled());
+    cJSON_AddStringToObject(root, "authentication", "X-LightGW-Token or Bearer token");
+    cJSON_AddStringToObject(root, "token_storage", "SHA-256 verifier only");
+    char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    if (!text) return ESP_ERR_NO_MEM;
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t err = httpd_resp_sendstr(req, text);
+    free(text);
+    return err;
+}
+
+static esp_err_t local_api_token_post(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    cJSON *json = receive_json(req);
+    cJSON *action = json ? cJSON_GetObjectItem(json, "action") : NULL;
+    if (!cJSON_IsString(action) ||
+        (strcmp(action->valuestring, "rotate") != 0 && strcmp(action->valuestring, "revoke") != 0)) {
+        cJSON_Delete(json);
+        return send_json_error(req, "400 Bad Request", "action must be rotate or revoke");
+    }
+    const bool rotate = strcmp(action->valuestring, "rotate") == 0;
+    cJSON_Delete(json);
+    if (!rotate) {
+        esp_err_t err = local_api_auth_revoke();
+        if (err != ESP_OK) {
+            return send_json_error(req, "500 Internal Server Error", esp_err_to_name(err));
+        }
+        httpd_resp_set_type(req, "application/json");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+        return httpd_resp_sendstr(req,
+                                  "{\"ok\":true,\"enabled\":false,"
+                                  "\"message\":\"Local API token revoked\"}");
+    }
+
+    char token[LOCAL_API_TOKEN_HEX_LENGTH + 1] = {0};
+    esp_err_t err = local_api_auth_rotate(token);
+    if (err != ESP_OK) return send_json_error(req, "500 Internal Server Error", esp_err_to_name(err));
+    cJSON *root = cJSON_CreateObject();
+    if (!root) {
+        memset(token, 0, sizeof(token));
+        return ESP_ERR_NO_MEM;
+    }
+    cJSON_AddTrueToObject(root, "ok");
+    cJSON_AddTrueToObject(root, "enabled");
+    cJSON_AddStringToObject(root, "token", token);
+    cJSON_AddStringToObject(root, "message", "Save this token now; it cannot be displayed again");
+    char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    memset(token, 0, sizeof(token));
+    if (!text) return ESP_ERR_NO_MEM;
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    err = httpd_resp_sendstr(req, text);
+    memset(text, 0, strlen(text));
+    free(text);
+    return err;
+}
+
+static const char *local_api_state_name(zb_channel_state_t state)
+{
+    return state == ZB_CHANNEL_ON ? "on" : state == ZB_CHANNEL_OFF ? "off" : "unknown";
+}
+
+static esp_err_t local_api_status_get(httpd_req_t *req)
+{
+    if (!local_api_authorized(req)) return ESP_OK;
+    cJSON *root = cJSON_CreateObject();
+    if (!root) return ESP_ERR_NO_MEM;
+    cJSON_AddTrueToObject(root, "ok");
+    cJSON_AddNumberToObject(root, "api_version", 1);
+    cJSON_AddStringToObject(root, "device_name", settings_get()->device_name);
+    cJSON_AddBoolToObject(root, "zigbee_ready", zigbee_manager_network_ready());
+    cJSON *array = cJSON_AddArrayToObject(root, "lights");
+    zb_device_snapshot_t devices[APP_MAX_ZIGBEE_DEVICES];
+    const char *targets[] = {"exit", "planning", "meeting"};
+    size_t count = zigbee_manager_snapshot(devices, APP_MAX_ZIGBEE_DEVICES);
+    for (size_t i = 0; i < count; ++i) {
+        if (!devices[i].supported) continue;
+        cJSON *device = cJSON_CreateObject();
+        cJSON_AddNumberToObject(device, "short_address", devices[i].short_addr);
+        cJSON_AddBoolToObject(device, "online", devices[i].online);
+        cJSON_AddStringToObject(device, "model", devices[i].model);
+        cJSON *channels = cJSON_AddArrayToObject(device, "channels");
+        for (unsigned channel = 0; channel < 3; ++channel) {
+            zb_channel_status_t status = {0};
+            zigbee_manager_get_channel_status(devices[i].short_addr, channel, &status);
+            cJSON *item = cJSON_CreateObject();
+            cJSON_AddStringToObject(item, "target", targets[channel]);
+            cJSON_AddBoolToObject(item, "valid", status.valid);
+            cJSON_AddStringToObject(item, "state",
+                                    status.valid ? local_api_state_name(status.state) : "unknown");
+            cJSON_AddBoolToObject(item, "read_pending", status.read_pending);
+            cJSON_AddBoolToObject(item, "read_timed_out", status.read_timed_out);
+            cJSON_AddItemToArray(channels, item);
+        }
+        cJSON_AddItemToArray(array, device);
+    }
+    char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    if (!text) return ESP_ERR_NO_MEM;
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t err = httpd_resp_sendstr(req, text);
+    free(text);
+    return err;
+}
+
+static bool local_api_light_target(const char *name, schedule_target_t *target)
+{
+    if (!name || !target) return false;
+    if (strcmp(name, "exit") == 0) *target = SCHEDULE_TARGET_LIGHT_LEFT;
+    else if (strcmp(name, "planning") == 0) *target = SCHEDULE_TARGET_LIGHT_CENTER;
+    else if (strcmp(name, "meeting") == 0) *target = SCHEDULE_TARGET_LIGHT_RIGHT;
+    else if (strcmp(name, "all_lights") == 0) *target = SCHEDULE_TARGET_LIGHT_ALL;
+    else return false;
+    return true;
+}
+
+static bool local_api_aircon_target(const char *name, schedule_target_t *target)
+{
+    if (!name || !target) return false;
+    if (strcmp(name, "ac1") == 0) *target = SCHEDULE_TARGET_AC_1;
+    else if (strcmp(name, "ac2") == 0) *target = SCHEDULE_TARGET_AC_2;
+    else if (strcmp(name, "ac_group") == 0) *target = SCHEDULE_TARGET_AC_GROUP;
+    else return false;
+    return true;
+}
+
+static esp_err_t local_api_control_post(httpd_req_t *req)
+{
+    if (!local_api_authorized(req)) return ESP_OK;
+    if (req->content_len <= 0 || req->content_len > 512) {
+        return send_json_error(req, "413 Payload Too Large", "Control JSON must be 1..512 bytes");
+    }
+    cJSON *json = receive_json(req);
+    cJSON *target_json = json ? cJSON_GetObjectItem(json, "target") : NULL;
+    cJSON *action_json = json ? cJSON_GetObjectItem(json, "action") : NULL;
+    if (!cJSON_IsString(target_json) || !cJSON_IsString(action_json) ||
+        strlen(target_json->valuestring) > 24 || strlen(action_json->valuestring) > 8) {
+        cJSON_Delete(json);
+        return send_json_error(req, "400 Bad Request", "String target and action are required");
+    }
+    char target_name[25];
+    char action[9];
+    strlcpy(target_name, target_json->valuestring, sizeof(target_name));
+    strlcpy(action, action_json->valuestring, sizeof(action));
+    cJSON_Delete(json);
+
+    const int64_t now = esp_timer_get_time();
+    if (s_last_local_api_control_us && now - s_last_local_api_control_us < 250000LL) {
+        return send_json_error(req, "429 Too Many Requests", "Wait 250 ms before another control request");
+    }
+
+    uint32_t command_id = 0;
+    schedule_target_t target;
+    esp_err_t err = ESP_ERR_INVALID_ARG;
+    if (local_api_light_target(target_name, &target) &&
+        (strcmp(action, "on") == 0 || strcmp(action, "off") == 0)) {
+        err = device_control_submit_target_state(target, strcmp(action, "on") == 0,
+                                                 "local_api", &command_id);
+    } else if (local_api_aircon_target(target_name, &target) && strcmp(action, "off") == 0) {
+#if LIGHTGW_HAS_IR
+        err = device_control_submit_target(target, "local_api", &command_id);
+#else
+        err = ESP_ERR_NOT_SUPPORTED;
+#endif
+    } else if (strcmp(target_name, "ac_group") == 0 &&
+               (strcmp(action, "cool") == 0 || strcmp(action, "heat") == 0)) {
+#if LIGHTGW_HAS_IR
+        err = device_control_submit_ir_scene(strcmp(action, "cool") == 0 ?
+                                             IR_SLOT_COOL_ON : IR_SLOT_HEAT_ON,
+                                             "local_api", &command_id);
+#else
+        err = ESP_ERR_NOT_SUPPORTED;
+#endif
+    }
+    if (err == ESP_ERR_INVALID_ARG) {
+        return send_json_error(req, "400 Bad Request",
+                               "Unsupported target/action; AC does not accept generic on or toggle");
+    }
+    if (err != ESP_OK) return send_json_error(req, "503 Service Unavailable", esp_err_to_name(err));
+    s_last_local_api_control_us = now;
+    return send_command_accepted(req, command_id);
+}
+
+static esp_err_t local_api_result_get(httpd_req_t *req)
+{
+    if (!local_api_authorized(req)) return ESP_OK;
+    char query[48], value[16];
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK ||
+        httpd_query_key_value(query, "id", value, sizeof(value)) != ESP_OK) {
+        return send_json_error(req, "400 Bad Request", "id query parameter required");
+    }
+    char *end = NULL;
+    unsigned long id = strtoul(value, &end, 10);
+    if (!id || !end || *end) return send_json_error(req, "400 Bad Request", "invalid command id");
+    device_command_result_t result;
+    esp_err_t err = device_control_get_result((uint32_t)id, &result);
+    if (err != ESP_OK) return send_json_error(req, "404 Not Found", "command result expired or not found");
+    cJSON *root = cJSON_CreateObject();
+    cJSON_AddTrueToObject(root, "ok");
+    cJSON_AddNumberToObject(root, "command_id", result.id);
+    cJSON_AddStringToObject(root, "status", device_command_status_name(result.status));
+    cJSON_AddBoolToObject(root, "terminal", result.terminal);
+    cJSON_AddNumberToObject(root, "actual_state", result.actual_state);
+    cJSON_AddStringToObject(root, "detail", result.detail);
+    char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    if (!text) return ESP_ERR_NO_MEM;
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    err = httpd_resp_sendstr(req, text);
+    free(text);
+    return err;
+}
+
 static esp_err_t mapping_post(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
@@ -1564,7 +1824,13 @@ static esp_err_t schedule_post(httpd_req_t *req)
 
 esp_err_t web_server_start(void)
 {
-    enum { WEB_MAX_URI_HANDLERS = 45 };
+    enum { WEB_MAX_URI_HANDLERS = 50 };
+#if LIGHTGW_HAS_CONTROL
+    esp_err_t local_api_init = local_api_auth_init();
+    if (local_api_init != ESP_OK) {
+        ESP_LOGW(TAG, "Local device-control API disabled: %s", esp_err_to_name(local_api_init));
+    }
+#endif
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.max_uri_handlers = WEB_MAX_URI_HANDLERS;
     cfg.stack_size = 8192;
@@ -1599,6 +1865,11 @@ esp_err_t web_server_start(void)
         {.uri = "/api/zigbee/diagnostic-read", .method = HTTP_POST, .handler = zigbee_diagnostic_read_post},
 #endif
 #if LIGHTGW_HAS_CONTROL
+        {.uri = "/api/local-api/info", .method = HTTP_GET, .handler = local_api_info_get},
+        {.uri = "/api/local-api/token", .method = HTTP_POST, .handler = local_api_token_post},
+        {.uri = "/api/v1/status", .method = HTTP_GET, .handler = local_api_status_get},
+        {.uri = "/api/v1/control", .method = HTTP_POST, .handler = local_api_control_post},
+        {.uri = "/api/v1/control/result", .method = HTTP_GET, .handler = local_api_result_get},
         {.uri = "/api/mapping", .method = HTTP_POST, .handler = mapping_post},
         {.uri = "/api/switch", .method = HTTP_POST, .handler = switch_post},
         {.uri = "/api/all-off", .method = HTTP_POST, .handler = all_off_post},

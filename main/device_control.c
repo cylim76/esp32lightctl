@@ -257,12 +257,19 @@ esp_err_t device_control_submit_target_repeated(schedule_target_t target, uint8_
 
 esp_err_t device_control_submit_ir_scene(uint8_t slot, const char *source, uint32_t *command_id)
 {
+#if LIGHTGW_HAS_IR
     if (!ir_control_policy_manual_scene_slot(slot)) return ESP_ERR_INVALID_ARG;
     control_request_t request = {
         .target = SCHEDULE_TARGET_AC_GROUP, .short_addr = UINT16_MAX, .channel = -1,
         .requested_on = true, .repeats = 1, .ir_slot_mask = 1U << slot,
     };
     return submit(&request, source, command_id);
+#else
+    (void)slot;
+    (void)source;
+    (void)command_id;
+    return ESP_ERR_NOT_SUPPORTED;
+#endif
 }
 
 esp_err_t device_control_get_result(uint32_t command_id, device_command_result_t *result)
