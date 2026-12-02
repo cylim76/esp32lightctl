@@ -2,9 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-if not defined IDF_PATH (
-  if exist "D:\RPA\esp-idf-5.5.1\export.bat" call "D:\RPA\esp-idf-5.5.1\export.bat"
-)
+if not defined IDF_PATH call "%~dp0load-idf-env.bat"
 if not defined IDF_PATH (
   echo ERROR: ESP-IDF environment is not active.
   exit /b 2

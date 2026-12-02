@@ -5,9 +5,7 @@ set "STAGE=%~2"
 if "%PORT%"=="" goto usage
 if "%STAGE%"=="" set "STAGE=1"
 if not "%STAGE%"=="1" if not "%STAGE%"=="2" if not "%STAGE%"=="3" if not "%STAGE%"=="4" if not "%STAGE%"=="5" goto usage
-where idf.py >nul 2>nul && goto have_idf
-if exist "%~dp0..\esp-idf-5.5.1\export.bat" call "%~dp0..\esp-idf-5.5.1\export.bat"
-where idf.py >nul 2>nul || goto no_idf
+call "%~dp0load-idf-env.bat" || goto no_idf
 :have_idf
 echo Flashing esp32lightctl Stage %STAGE% to %PORT%...
 if exist "build-stage%STAGE%\esp32c6_light_gateway.bin" (
@@ -23,8 +21,7 @@ echo Usage: flash.bat ^<COM port^> [stage]
 echo Example: flash.bat COM7 1
 exit /b 2
 :no_idf
-echo ERROR: idf.py was not found and ..\esp-idf-5.5.1\export.bat is unavailable.
-echo Install ESP-IDF 5.5.1 beside this project or run its export.bat first.
+echo ERROR: idf.py was not found. Install ESP-IDF under ESP32\tools or run export.bat first.
 exit /b 3
 :no_build
 echo ERROR: neither build-stage%STAGE% nor firmware\stage%STAGE% exists.

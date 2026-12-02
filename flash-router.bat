@@ -3,9 +3,7 @@ setlocal
 set "PORT=%~1"
 set "MODE=%~2"
 if "%PORT%"=="" goto usage
-where idf.py >nul 2>nul && goto have_idf
-if exist "%~dp0..\esp-idf-5.5.1\export.bat" call "%~dp0..\esp-idf-5.5.1\export.bat"
-where idf.py >nul 2>nul || goto no_idf
+call "%~dp0load-idf-env.bat" || goto no_idf
 :have_idf
 for /f "delims=" %%I in ('where ninja.exe') do if not defined NINJA_EXE set "NINJA_EXE=%%I"
 if not defined NINJA_EXE goto no_ninja
@@ -53,7 +51,7 @@ echo First conversion from gateway to router: flash-router.bat COM12 fresh
 exit /b 2
 
 :no_idf
-echo ERROR: idf.py was not found. Run ESP-IDF 5.5.1 export.bat first.
+echo ERROR: idf.py was not found. Install ESP-IDF under ESP32\tools or run export.bat first.
 exit /b 3
 
 :no_ninja

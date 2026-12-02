@@ -8,7 +8,7 @@
 
 - ESP32-C6 集成 2.4 GHz Wi-Fi 与 IEEE 802.15.4，ESP Zigbee SDK 自 0.5.4 起明确加入了 C6 单芯片 Wi-Fi/Zigbee gateway coexist 支持。本工程启用 `CONFIG_ESP_COEX_SW_COEXIST_ENABLE`，Wi-Fi 使用 `WIFI_PS_MIN_MODEM`，并调用 `esp_coex_wifi_i154_enable()`。
 - 这不是“同时双接收”：C6 的两个协议共享射频和单天线，由软件仲裁分时使用。Espressif 对正式 Wi-Fi Zigbee 网关仍推荐 ESP32-S3 + ESP32-H2 双 SoC/双天线，以获得同时接收能力。因此本方案在功能上可行，但高 Wi-Fi 占空比、弱信号和拥挤 2.4 GHz 环境下的丢包率/配对率必须在现场验证。
-- 当前主线固定为 **ESP-IDF 5.5.1 + esp-zigbee-lib 2.0.5**，Coordinator 与专用 Router 都使用同一代 2.x API。历史 Stage 1～4 固件仍按原构建记录保留，不会被本次源码升级冒充为重新验证后的镜像。
+- 当前主线固定为 **ESP-IDF 5.5.4 + esp-zigbee-lib 2.0.5**，Coordinator 与专用 Router 都使用同一代 2.x API。ESP-IDF 5.5.1 仅作为历史兼容环境保留；历史 Stage 1～4 固件仍按原构建记录保留，不会被本次源码升级冒充为重新验证后的镜像。
 - 上游资料把 QBKG25LM 的 Zigbee model 标识为 `lumi.switch.l3acn3`，并通过标准 ZCL On/Off Cluster `0x0006` 控制。`state_left` 等只是 Zigbee2MQTT 的上层属性名，不是 Zigbee 命令。端点编号及其左/中/右关系必须由本项目的 Stage 3 在实机上采集，不能直接照搬上游映射。
 - 经验证的开源转换器还会向 Aqara 厂商 Cluster `0xFCC0`、属性 `0x0009`（UINT8）、厂商码 `0x115F` 写入 `1`。Stage 3 只记录 Active Endpoints、Simple Descriptors 和 Cluster；Stage 4 也只有在用户根据实机日志明确确认三个不同的 On/Off server 端点后，才解锁控制和执行该初始化。
 
@@ -78,21 +78,34 @@ sdkconfig.defaults       C6、共存、Zigbee 默认配置
 
 建议从干净目录安装固定版本，不使用系统中其他 IDF：
 
+当前 Windows 工作目录统一整理为：
+
+```text
+D:\RPA\ESP32\
+  projects\
+    esp32lightctl\   网关、Router 与 RF433 源码（当前为兼容目录连接）
+    ai_robot\        预留的小智机器人项目
+  tools\
+    esp-idf-5.5.4\   当前主线开发环境
+    esp-idf-5.5.1\   历史兼容环境
+    drivers\         USB 串口驱动
+    references\      参考源码
+    archives\        SDK/组件下载归档
+```
+
+日常只构建最终 FULL 固件时，直接在项目目录运行 `build-full.bat`。脚本会自动定位上述 ESP-IDF、Ninja 和 ESP32-C6 工具链，并只使用 `build-full` 构建目录。Stage/Variant 脚本仍保留用于回归和诊断，不需要在本地长期保存其构建目录。
+
 ### Windows
 
 ```bat
-git clone --recursive --branch v5.5.1 https://github.com/espressif/esp-idf.git C:\esp\esp-idf-v5.5.1
-cd C:\esp\esp-idf-v5.5.1
+git clone --recursive --branch v5.5.4 https://github.com/espressif/esp-idf.git D:\RPA\ESP32\tools\esp-idf-5.5.4
+cd /d D:\RPA\ESP32\tools\esp-idf-5.5.4
 set IDF_GITHUB_ASSETS=dl.espressif.cn/github_assets
 install.bat esp32c6
 export.bat
 
-cd D:\RPA\esp32lightctl
-build-stage.bat 1
-build-stage.bat 2
-build-stage.bat 3
-build-stage.bat 4
-build-stage.bat 5
+cd /d D:\RPA\ESP32\projects\esp32lightctl
+build-full.bat
 ```
 
 ### Linux/macOS
@@ -136,13 +149,13 @@ Flash/NVS 写入点、分区用途、非破坏性恢复策略和迁移风险见 
 1. 使用支持数据传输的 USB 线，先在 Windows“设备管理器 → 端口 (COM 和 LPT)”确认端口号。
 2. 乐鑫原厂板的原生 USB 口通常由 Windows 10/11 自动识别为 USB Serial/JTAG；能够出现 COM 端口时不需要重复安装驱动。
 3. 使用 CP2102/CP2102N USB-UART 的副厂板需要 Silicon Labs CP210x Universal Windows Driver；使用 CH340/CH341 的板需要相应 WCH 驱动。应以板载 USB-UART 芯片型号为准。
-4. 安装 ESP-IDF 5.5.1 及 ESP32-C6 工具链。每个新命令行窗口先执行 `export.bat`；本仓库脚本也会尝试自动加载与仓库同级的 `esp-idf-5.5.1`。
+4. 安装 ESP-IDF 5.5.4 及 ESP32-C6 工具链。本仓库脚本会优先自动加载 `D:\RPA\ESP32\tools\esp-idf-5.5.4`；也可以在新命令行窗口手动执行其 `export.bat`。
 
 当前电脑的示例目录：
 
 ```bat
-cd /d D:\RPA\esp32lightctl
-call D:\RPA\esp-idf-5.5.1\export.bat
+cd /d D:\RPA\ESP32\projects\esp32lightctl
+call D:\RPA\ESP32\tools\esp-idf-5.5.4\export.bat
 ```
 
 ### 主网关

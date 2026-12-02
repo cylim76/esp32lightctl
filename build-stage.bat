@@ -3,9 +3,7 @@ setlocal
 set "STAGE=%~1"
 if "%STAGE%"=="" set "STAGE=4"
 if not "%STAGE%"=="1" if not "%STAGE%"=="2" if not "%STAGE%"=="3" if not "%STAGE%"=="4" if not "%STAGE%"=="5" goto usage
-where idf.py >nul 2>nul && goto have_idf
-if exist "%~dp0..\esp-idf-5.5.1\export.bat" call "%~dp0..\esp-idf-5.5.1\export.bat"
-where idf.py >nul 2>nul || goto no_idf
+call "%~dp0load-idf-env.bat" || goto no_idf
 :have_idf
 for /f "delims=" %%I in ('where ninja.exe') do if not defined NINJA_EXE set "NINJA_EXE=%%I"
 if not defined NINJA_EXE goto no_ninja
@@ -28,7 +26,7 @@ exit /b %errorlevel%
 echo Usage: build-stage.bat ^<1^|2^|3^|4^|5^>
 exit /b 2
 :no_idf
-echo ERROR: idf.py was not found. Run ESP-IDF 5.5.1 export.bat first.
+echo ERROR: idf.py was not found. Install ESP-IDF under ESP32\tools or run export.bat first.
 exit /b 3
 :no_ninja
 echo ERROR: ninja.exe was not found in the ESP-IDF environment.
