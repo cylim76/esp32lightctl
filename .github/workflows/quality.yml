@@ -95,7 +95,9 @@ jobs:
         run: |
           . "$IDF_PATH/export.sh"
           set +e
-          timeout 45s idf.py -B build-quality-qemu qemu | tee qemu.log
+          # ESP-IDF/QEMU startup time varies on shared runners. Keep this bounded,
+          # but allow enough time for the complete production C test suite.
+          timeout 120s idf.py -B build-quality-qemu qemu | tee qemu.log
           qemu_status=${PIPESTATUS[0]}
           set -e
           if [ "$qemu_status" -ne 0 ] && [ "$qemu_status" -ne 124 ]; then exit "$qemu_status"; fi

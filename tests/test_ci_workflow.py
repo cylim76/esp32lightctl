@@ -24,6 +24,8 @@ assert re.search(r"SUMMARY PASS: \[0-9\]\+ tests", workflow)
 assert "SUMMARY PASS: 15 tests" not in workflow
 assert "SUMMARY PASS: 16 tests" not in workflow
 assert 'grep -q "PHASE_A_C_TEST FAIL"' in workflow
+qemu_timeout = re.search(r"timeout (\d+)s idf\.py -B build-quality-qemu qemu", workflow)
+assert qemu_timeout and int(qemu_timeout.group(1)) >= 90
 
 for test in ("test_variant_rollback.py", "test_backup_contract.py",
              "test_auth_contract.py", "test_time_manager_contract.py",
