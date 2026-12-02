@@ -652,9 +652,11 @@ static void test_ir_manual_scene_and_scheduler_safety_policy(void)
 
 static void test_ir_learning_ignores_interleaved_partial_frames(void)
 {
-    ir_code_t raw = {.protocol = IR_PROTOCOL_RAW, .duration_count = 81};
-    ir_code_t lg = {.protocol = IR_PROTOCOL_LG_LIKE_28, .duration_count = 59};
-    ir_code_t lg_repeat = {.protocol = IR_PROTOCOL_LG_LIKE_28, .duration_count = 59};
+    /* ir_code_t contains the full raw capture buffer. Three automatic objects
+       overflow the test task stack under QEMU and corrupt newlib's lock state. */
+    static ir_code_t raw = {.protocol = IR_PROTOCOL_RAW, .duration_count = 81};
+    static ir_code_t lg = {.protocol = IR_PROTOCOL_LG_LIKE_28, .duration_count = 59};
+    static ir_code_t lg_repeat = {.protocol = IR_PROTOCOL_LG_LIKE_28, .duration_count = 59};
     CHECK(ir_learning_policy_classify(&raw, &lg, false) ==
           IR_LEARNING_SAMPLE_REPLACE_REFERENCE);
     CHECK(ir_learning_policy_classify(&lg, &raw, false) == IR_LEARNING_SAMPLE_IGNORE);
