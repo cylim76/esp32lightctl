@@ -89,6 +89,7 @@
 | HW-452 | CORE_SENSOR | Stage 4→CORE_SENSOR 保留 Zigbee 2.x 网络 | PASS | 2026-11-30 / 0.12.1-core_sensor | 首轮发现 Stage 5 分区曾移动 `zigbee_nvs`；修正为固定 `0x371000` 后非擦除重刷，恢复 PAN `0xDED3`、信道15，无需重新建网或清除 D1 配置 |
 | HW-453 | Sensor | DS3231、BH1750、SHT31 共享 GPIO6/7 基础采样 | PASS | 2026-11-30 / 0.12.1-core_sensor | DS3231 0x68、OSF=0；BH1750 0x23 首次有效读数 65.8 lux；SHT31 0x44 首次有效读数 24.73°C/27.5%RH 且 CRC 通过。精度、拔插恢复、标定、长期并发仍未测试 |
 | HW-454 | CORE_SENSOR | 手动“全部开启”三路控制与新鲜回读确认 | NOT TESTED | — | API/页面已构建；为避免影响办公室照明，本轮未实际发送 ON，不能用编译结果标记硬件通过 |
+| HW-455 | Stage 5/Variants | RXB5 GPIO20 原始脉冲、三帧学习、协议候选及与 IR/Zigbee 并发 | NOT TESTED | — | ESP-IDF 5.5.4 FULL 构建与 C 测试通过；模块尚未焊接，按 RF433_TEST_PLAN.md 实测后再更新 |
 
 状态变更时必须附串口日志文件名、测试条件和可复现步骤；FAIL 不得删除，应追加修复版本和复测结果。
 

@@ -258,3 +258,16 @@ Stage 1 已烧录 ESP32-C6-DevKitC-1-N8 实机并完成启动、Wi-Fi、DHCP、N
 COM9 实机已非擦除烧录同源码的 CORE_SENSOR 镜像；DS3231、BH1750、SHT31 基础采样通过，具体硬件边界见 `HARDWARE_TEST_RECORD.md`。手动“全部开启”尚未实际触发，保持 `NOT TESTED`。
 
 实机写入的是同源独立目录 `build-zb2-stage4` 的 `0.12.0-stage4` 镜像，SHA-256 `fb3bbb82bf66a67db0d6429e953d7f4780d4be8d8610b6573619fa2c487fc3eb`。不同 build 目录的构建时间元数据会使镜像 SHA-256 不同；两者不能混用作逐字节相等证明。Zigbee 2.x 兼容层弃用告警、D1 自动恢复、传感器、红外和 RainMaker 真实行为仍需分别硬件验证。
+
+## RXB5 433 MHz 软件准备构建（2026-12-02）
+
+使用 ESP-IDF 5.5.4、GCC 14.2.0、esp-zigbee-lib 2.0.5，在全新独立目录真实构建：
+
+| 构建 | 结果 | 应用 `.bin` | 应用分区余量 | SHA-256 |
+|---|---|---:|---:|---|
+| Stage 5 | BUILD PASS | 1,480,096 B (`0x1695a0`) | 53% | `6313e3597b0334c20256863071215142dbc414692f2f65f26df815451374eeed` |
+| FULL | BUILD PASS | 2,251,872 B (`0x225c60`) | 28% | `a59970e10c9312cd5b8c5fed121a1d7234bdb3d18440f44131b81bd095bdcf70` |
+
+FULL 的 `idf.py size`：Flash Code 2,078,602 B；静态 DIRAM 248,766 B（BSS 75,608 B、Data 19,424 B、IRAM Text 153,734 B）；总镜像内容 2,251,760 B。该数字只表示静态链接结果，RXB5 接收、学习时的运行时 Heap 和任务栈仍需上板测量。
+
+ESP32-C6 生产 C 测试镜像真实构建通过，包含 EV1527-like、PT2262-like、抖动匹配和 RAW 捕获相位偏移测试。Windows 本机 QEMU 9.2.2 下载完成后因系统加载错误退出，故本轮不把 C 测试运行标记为 QEMU PASS；GitHub Actions 保留动态测试计数和实际 QEMU 执行。所有源码/接口/存储/备份/时间/扩展/RainMaker 契约、调度模拟与 Web JavaScript 解析均实际执行 PASS。未烧录本轮固件，RXB5 硬件状态为 `NOT TESTED`。

@@ -39,6 +39,8 @@ if(lightgw_build_stage GREATER_EQUAL 5)
         "ir_transmitter.c"
         "ir_storage.c"
         "ir_control_policy.c"
+        "rf433_decoder.c"
+        "rf433_manager.c"
     )
 endif()
 set(lightgw_bh1750_extension OFF)

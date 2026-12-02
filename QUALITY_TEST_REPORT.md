@@ -249,3 +249,13 @@ QEMU 测试直接编译生产文件 `zigbee_state_cache.c`、`device_state.c` �
 - 自动测试：`tests/test_zigbee_startup_contract.py` PASS；ESP32-C6 生产 C 测试固件 BUILD PASS；Espressif QEMU 从干净启动实际执行 `23/23 PASS`。测试曾发现 `uint8_t` 的 255 溢出边界并完成修复、全量重跑。
 - Stage 4 真实构建 PASS：应用大小 1,402,608 B，最小 3 MiB 应用分区约 55% 空闲；镜像 SHA-256 `d6caa70e0c6c38c1ebb1fa28ea379c4b04b1a7af85a53bedfd0a4f12a41269a6`。
 - 实机刷写 PASS，但 D1 静默后的真实继电器控制仍为 `NOT TESTED`：启动后设备自动 Announce，首轮 reporting/回读却返回 ERROR。需在不影响办公室工作的时段，等待 D1 静默至少 10～15 分钟后验证一次 Web 指令和一次定时 OFF，并保留完整串口日志。
+
+## RXB5 433 MHz 接收准备（2026-12-02）
+
+- 实现：GPIO20/RMT RX 持续接收、固定 160 脉冲 RAM 缓冲、30 秒学习、三帧一致性判断、EV1527/PT2262 候选识别和 RAW/OOK 回退。
+- 安全：管理员认证 API；无 433 数据写入 NVS；背景噪声不持续写日志；初始化失败释放 RMT、队列和内存且不阻止 Core 启动。
+- Web：扩展页显示监听、学习进度、接收/识别/噪声/溢出计数、协议候选和原始电平/微秒序列。
+- BUILD PASS：ESP-IDF 5.5.4 Stage 5、FULL、ESP32-C6 生产 C 测试镜像均真实构建成功。
+- SOFTWARE TEST PASS：全部 Python 契约、备份恢复、时间/调度模拟和 Web JavaScript 解析通过；新增 C 测试源码已编译进测试镜像。
+- QEMU 本机运行：BLOCKED。官方 QEMU 9.2.2 工具在当前 Windows 上以系统加载错误退出并被安装器移除；未把“测试镜像构建成功”记录为 QEMU 运行通过。
+- HARDWARE：NOT TESTED。RXB5 尚未焊接，本轮未烧录；后续按 `RF433_TEST_PLAN.md` 检查 3.3 V 电平、背景噪声、三次重复、协议稳定性和 Wi-Fi/Zigbee/IR 并发。

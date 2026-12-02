@@ -64,8 +64,13 @@
 #define APP_IR_TASK_HISTORY             16
 #define APP_BACKUP_UPLOAD_MIN_INTERVAL_MS 10000
 
-/* Authenticated local-only backup upload limits. */
-#define APP_BACKUP_UPLOAD_MIN_INTERVAL_MS 10000
+/* RXB5 433 MHz OOK receiver. GPIO20 is exposed between GPIO19 and GPIO21 on
+ * ESP32-C6-DevKitC-1 and does not overlap I2C, IR, USB, UART or strapping pins. */
+#define APP_RF433_RX_GPIO                20
+#define APP_RF433_RESOLUTION_HZ          1000000
+#define APP_RF433_RX_MIN_PULSE_NS        2000
+#define APP_RF433_RX_END_GAP_NS          8000000
+#define APP_RF433_LEARN_TIMEOUT_SECONDS  30
 
 #define AQARA_MODEL_ID                "lumi.switch.l3acn3"
 #define LIGHTGW_ROUTER_MODEL_ID       "ESP32-C6-Zigbee-Router"

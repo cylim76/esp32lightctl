@@ -12,6 +12,9 @@
 #if LIGHTGW_HAS_IR
 #include "ir_manager.h"
 #endif
+#if LIGHTGW_HAS_RF433
+#include "rf433_manager.h"
+#endif
 #if LIGHTGW_HAS_SCHEDULER
 #include "scheduler.h"
 #endif
@@ -59,6 +62,14 @@ void app_main(void)
     if (err != ESP_OK) {
         diagnostics_set_error(TAG, "IR subsystem disabled: %s", esp_err_to_name(err));
         ESP_LOGE(TAG, "IR subsystem disabled: %s; lighting and Web remain available", esp_err_to_name(err));
+    }
+#endif
+#if LIGHTGW_HAS_RF433
+    err = rf433_manager_start();
+    if (err != ESP_OK) {
+        diagnostics_set_error(TAG, "433 MHz receiver disabled: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "433 MHz receiver disabled: %s; all Core services remain available",
+                 esp_err_to_name(err));
     }
 #endif
 #if LIGHTGW_HAS_CONTROL

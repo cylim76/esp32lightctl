@@ -10,6 +10,7 @@ idf_component_register(
         "../../../main/auth_password.c"
         "../../../main/ir_control_policy.c"
         "../../../main/ir_learning_policy.c"
+        "../../../main/rf433_decoder.c"
         "../../../extensions/bh1750/bh1750_protocol.c"
         "../../../extensions/sht31/sht31_protocol.c"
         "../../../extensions/rainmaker/rainmaker_control_policy.c"

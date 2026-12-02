@@ -7,6 +7,7 @@
 #include "ir_control_policy.h"
 #include "ir_learning_policy.h"
 #include "ir_types.h"
+#include "rf433_decoder.h"
 #include "backup_integrity.h"
 #include "bh1750_protocol.h"
 #include "freertos/FreeRTOS.h"
@@ -494,6 +495,79 @@ static void test_esp32c6_rmt_rx_filter_contract(void)
     CHECK(APP_IR_RX_MIN_PULSE_NS > 0);
     CHECK(APP_IR_RX_MIN_PULSE_NS <= 3000);
     CHECK(APP_IR_RX_END_GAP_NS > APP_IR_RX_MIN_PULSE_NS);
+    CHECK(APP_RF433_RX_GPIO == 20);
+    CHECK(APP_RF433_RX_MIN_PULSE_NS > 0 && APP_RF433_RX_MIN_PULSE_NS <= 3000);
+    CHECK(APP_RF433_RX_END_GAP_NS > APP_RF433_RX_MIN_PULSE_NS);
+}
+
+static void add_rf433_pair(rf433_frame_t *frame, bool bit, uint16_t short_us, uint16_t long_us)
+{
+    frame->pulses[frame->pulse_count++] = (rf433_pulse_t){
+        .duration_us = bit ? long_us : short_us, .level = 1,
+    };
+    frame->pulses[frame->pulse_count++] = (rf433_pulse_t){
+        .duration_us = bit ? short_us : long_us, .level = 0,
+    };
+}
+
+static void test_rf433_ev1527_like_decode_and_repeat_match(void)
+{
+    rf433_frame_t first = {0};
+    const uint32_t expected = 0xA5A5A5U;
+    for (int bit = 23; bit >= 0; --bit) add_rf433_pair(&first, (expected >> bit) & 1U, 350, 1050);
+    CHECK(rf433_decode_frame(&first));
+    CHECK(first.protocol == RF433_PROTOCOL_EV1527_LIKE);
+    CHECK(first.bit_count == 24 && first.decoded_value == expected);
+    CHECK(first.base_pulse_us == 350);
+
+    rf433_frame_t jittered = {0};
+    for (int bit = 23; bit >= 0; --bit) add_rf433_pair(&jittered, (expected >> bit) & 1U, 370, 1010);
+    CHECK(rf433_decode_frame(&jittered));
+    CHECK(rf433_frames_similar(&first, &jittered));
+    jittered.decoded_value ^= 1U;
+    CHECK(!rf433_frames_similar(&first, &jittered));
+}
+
+static void test_rf433_pt2262_like_tristate_decode(void)
+{
+    rf433_frame_t frame = {0};
+    const char trits[] = "01F01F01F01F";
+    for (size_t i = 0; i < sizeof(trits) - 1; ++i) {
+        if (trits[i] == '0') {
+            add_rf433_pair(&frame, false, 320, 960);
+            add_rf433_pair(&frame, false, 320, 960);
+        } else if (trits[i] == '1') {
+            add_rf433_pair(&frame, true, 320, 960);
+            add_rf433_pair(&frame, true, 320, 960);
+        } else {
+            add_rf433_pair(&frame, false, 320, 960);
+            add_rf433_pair(&frame, true, 320, 960);
+        }
+    }
+    CHECK(rf433_decode_frame(&frame));
+    CHECK(frame.protocol == RF433_PROTOCOL_PT2262_LIKE);
+    CHECK(frame.bit_count == 24 && strcmp(frame.tri_state, trits) == 0);
+}
+
+static void test_rf433_raw_repeat_tolerates_capture_phase(void)
+{
+    rf433_frame_t reference = {0};
+    rf433_frame_t shifted = {0};
+    for (size_t i = 0; i < 20; ++i) {
+        reference.pulses[i] = (rf433_pulse_t){
+            .duration_us = (uint16_t)(i & 1U ? 920 : 310),
+            .level = (uint8_t)(i & 1U),
+        };
+    }
+    reference.pulse_count = 20;
+    for (size_t i = 0; i < 18; ++i) {
+        shifted.pulses[i] = reference.pulses[i + 2];
+        shifted.pulses[i].duration_us += (uint16_t)(i % 3U) * 12U;
+    }
+    shifted.pulse_count = 18;
+    CHECK(rf433_frames_similar(&reference, &shifted));
+    shifted.pulses[8].level ^= 1U;
+    CHECK(!rf433_frames_similar(&reference, &shifted));
 }
 
 static void test_ir_manual_scene_and_scheduler_safety_policy(void)
@@ -566,6 +640,9 @@ void app_main(void)
     RUN(test_bh1750_decode_validation_and_filter);
     RUN(test_sht31_crc_and_decode);
     RUN(test_esp32c6_rmt_rx_filter_contract);
+    RUN(test_rf433_ev1527_like_decode_and_repeat_match);
+    RUN(test_rf433_pt2262_like_tristate_decode);
+    RUN(test_rf433_raw_repeat_tolerates_capture_phase);
     RUN(test_ir_manual_scene_and_scheduler_safety_policy);
     RUN(test_ir_learning_ignores_interleaved_partial_frames);
     RUN(test_rainmaker_control_policy);

@@ -30,6 +30,9 @@
 #if LIGHTGW_HAS_IR
 #include "ir_manager.h"
 #endif
+#if LIGHTGW_HAS_RF433
+#include "rf433_manager.h"
+#endif
 #if LIGHTGW_HAS_ZIGBEE
 #include "zigbee_manager.h"
 #endif
@@ -1136,6 +1139,99 @@ static esp_err_t zigbee_diagnostic_read_post(httpd_req_t *req)
 }
 #endif
 
+#if LIGHTGW_HAS_RF433
+static void add_rf433_frame_json(cJSON *parent, const char *name,
+                                 const rf433_frame_t *frame, bool include_raw)
+{
+    cJSON *json = cJSON_AddObjectToObject(parent, name);
+    cJSON_AddStringToObject(json, "protocol", rf433_protocol_name(frame->protocol));
+    cJSON_AddNumberToObject(json, "active_level", frame->active_level);
+    cJSON_AddNumberToObject(json, "bit_count", frame->bit_count);
+    char code[24];
+    snprintf(code, sizeof(code), "0x%llX", (unsigned long long)frame->decoded_value);
+    cJSON_AddStringToObject(json, "code", code);
+    cJSON_AddStringToObject(json, "tri_state", frame->tri_state);
+    cJSON_AddNumberToObject(json, "base_pulse_us", frame->base_pulse_us);
+    cJSON_AddNumberToObject(json, "pulse_count", frame->pulse_count);
+    cJSON_AddNumberToObject(json, "total_duration_us", frame->total_duration_us);
+    if (!include_raw) return;
+    /* A polled status endpoint must not allocate two cJSON nodes for every
+       pulse. One bounded string preserves the complete raw waveform while
+       avoiding up to 320 short-lived heap allocations every three seconds. */
+    char raw[RF433_MAX_PULSES * 9U + 1U];
+    size_t used = 0;
+    raw[0] = '\0';
+    for (size_t i = 0; i < frame->pulse_count; ++i) {
+        int written = snprintf(raw + used, sizeof(raw) - used, "%c:%u%s",
+                               frame->pulses[i].level ? 'H' : 'L',
+                               frame->pulses[i].duration_us,
+                               i + 1U < frame->pulse_count ? " " : "");
+        if (written < 0 || (size_t)written >= sizeof(raw) - used) break;
+        used += (size_t)written;
+    }
+    cJSON_AddStringToObject(json, "raw_pulses", raw);
+}
+
+static esp_err_t rf433_status_get(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    rf433_status_t status;
+    rf433_manager_get_status(&status);
+    cJSON *root = cJSON_CreateObject();
+    if (!root) return ESP_ERR_NO_MEM;
+    cJSON_AddTrueToObject(root, "ok");
+    cJSON_AddNumberToObject(root, "gpio", APP_RF433_RX_GPIO);
+    cJSON_AddBoolToObject(root, "initialized", status.initialized);
+    cJSON_AddBoolToObject(root, "listening", status.listening);
+    cJSON_AddBoolToObject(root, "learning_active", status.learning_active);
+    cJSON_AddBoolToObject(root, "candidate_ready", status.candidate_ready);
+    cJSON_AddNumberToObject(root, "learning_repeats", status.learning_repeats);
+    cJSON_AddNumberToObject(root, "learning_repeats_required", status.learning_repeats_required);
+    cJSON_AddNumberToObject(root, "learning_remaining_seconds", status.learning_remaining_seconds);
+    cJSON_AddNumberToObject(root, "frames_received", status.frames_received);
+    cJSON_AddNumberToObject(root, "frames_decoded", status.frames_decoded);
+    cJSON_AddNumberToObject(root, "noise_frames_dropped", status.noise_frames_dropped);
+    cJSON_AddNumberToObject(root, "queue_overruns", status.queue_overruns);
+    cJSON_AddNumberToObject(root, "last_frame_uptime_ms", status.last_frame_uptime_ms);
+    cJSON_AddStringToObject(root, "last_error", status.last_error);
+    add_rf433_frame_json(root, "last_frame", &status.last_frame, true);
+    add_rf433_frame_json(root, "candidate", &status.candidate, false);
+    char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    if (!text) return ESP_ERR_NO_MEM;
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t err = httpd_resp_sendstr(req, text);
+    free(text);
+    return err;
+}
+
+static esp_err_t rf433_learn_post(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    cJSON *json = receive_json(req);
+    cJSON *seconds = json ? cJSON_GetObjectItem(json, "seconds") : NULL;
+    int timeout = cJSON_IsNumber(seconds) ? seconds->valueint : APP_RF433_LEARN_TIMEOUT_SECONDS;
+    cJSON_Delete(json);
+    if (timeout < 5 || timeout > 120) {
+        return send_json_error(req, "400 Bad Request", "learning timeout must be 5..120 seconds");
+    }
+    esp_err_t err = rf433_manager_begin_learning((uint32_t)timeout);
+    return err == ESP_OK ? httpd_resp_sendstr(req,
+        "{\"ok\":true,\"message\":\"433 learning armed; press the same remote key once and wait for three matching repeats\"}") :
+        send_json_error(req, "409 Conflict", esp_err_to_name(err));
+}
+
+static esp_err_t rf433_cancel_post(httpd_req_t *req)
+{
+    if (!authorized(req)) return ESP_OK;
+    esp_err_t err = rf433_manager_cancel_learning();
+    return err == ESP_OK ? httpd_resp_sendstr(req,
+        "{\"ok\":true,\"message\":\"433 learning cancelled; background diagnostics continue\"}") :
+        send_json_error(req, "409 Conflict", esp_err_to_name(err));
+}
+#endif
+
 #if LIGHTGW_HAS_IR
 static esp_err_t ir_learn_post(httpd_req_t *req)
 {
@@ -1363,7 +1459,7 @@ static esp_err_t schedule_post(httpd_req_t *req)
 
 esp_err_t web_server_start(void)
 {
-    enum { WEB_MAX_URI_HANDLERS = 40 };
+    enum { WEB_MAX_URI_HANDLERS = 44 };
     httpd_config_t cfg = HTTPD_DEFAULT_CONFIG();
     cfg.max_uri_handlers = WEB_MAX_URI_HANDLERS;
     cfg.stack_size = 8192;
@@ -1409,6 +1505,11 @@ esp_err_t web_server_start(void)
         {.uri = "/api/ir/learn", .method = HTTP_POST, .handler = ir_learn_post},
         {.uri = "/api/ir/save", .method = HTTP_POST, .handler = ir_save_post},
         {.uri = "/api/ir/send", .method = HTTP_POST, .handler = ir_send_post},
+#endif
+#if LIGHTGW_HAS_RF433
+        {.uri = "/api/rf433/status", .method = HTTP_GET, .handler = rf433_status_get},
+        {.uri = "/api/rf433/learn", .method = HTTP_POST, .handler = rf433_learn_post},
+        {.uri = "/api/rf433/cancel", .method = HTTP_POST, .handler = rf433_cancel_post},
 #endif
     };
     _Static_assert(sizeof(handlers) / sizeof(handlers[0]) <= WEB_MAX_URI_HANDLERS,
