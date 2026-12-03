@@ -68,13 +68,20 @@ GET /api/v1/control/result?id=123
 
 返回 `PENDING`、`SENT`、`CONFIRMED` 或 `FAILED`，并包含 `terminal`、`actual_state` 和 `detail`。Zigbee 只有收到本次操作对应的新鲜反馈才会报告确认；旧缓存或回读超时不能用于认定成功。
 
-查询网关及三路照明的可信状态：
+查询网关、三路照明及可用环境传感器的可信状态：
 
 ```http
 GET /api/v1/status
 ```
 
 当状态过期或回读超时时，`valid=false` 且 `state=unknown`。机器人应明确告知用户“指令已提交”或“状态未知”，不能虚报成功。
+
+响应中的 `environment` 包含：
+
+- `lux_valid` 与 `lux`：BH1750 的过滤后照度；无有效新鲜数据时 `lux=null`；
+- `climate_valid`、`temperature_c`、`humidity_percent` 与 `temperature_trend`：SHT31 温湿度和短期趋势；无有效新鲜数据时数值为 `null`、趋势为 `UNKNOWN`。
+
+机器人只能在对应 `*_valid=true` 时报告测量值，不能继续使用传感器掉线前的旧数据。
 
 ## curl 示例
 

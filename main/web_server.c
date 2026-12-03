@@ -1577,6 +1577,33 @@ static esp_err_t local_api_status_get(httpd_req_t *req)
         }
         cJSON_AddItemToArray(array, device);
     }
+
+    extension_manager_snapshot_t extensions;
+    extension_manager_get_snapshot(&extensions);
+    const extension_module_status_t *bh_status =
+        &extensions.modules[EXTENSION_MODULE_BH1750];
+    const extension_module_status_t *sht_status =
+        &extensions.modules[EXTENSION_MODULE_SHT31];
+    const bool lux_valid = bh_status->included && bh_status->enabled && bh_status->running &&
+                           bh_status->online && bh_status->data_valid;
+    const bool climate_valid = sht_status->included && sht_status->enabled && sht_status->running &&
+                               sht_status->online && sht_status->data_valid;
+    cJSON *environment = cJSON_AddObjectToObject(root, "environment");
+    cJSON_AddBoolToObject(environment, "lux_valid", lux_valid);
+    if (lux_valid) cJSON_AddNumberToObject(environment, "lux", extensions.bh1750.filtered_lux);
+    else cJSON_AddNullToObject(environment, "lux");
+    cJSON_AddBoolToObject(environment, "climate_valid", climate_valid);
+    if (climate_valid) {
+        cJSON_AddNumberToObject(environment, "temperature_c", extensions.sht31.temperature_c);
+        cJSON_AddNumberToObject(environment, "humidity_percent",
+                                extensions.sht31.humidity_percent);
+        cJSON_AddStringToObject(environment, "temperature_trend",
+                                extensions.sht31.temperature_trend ?: "UNKNOWN");
+    } else {
+        cJSON_AddNullToObject(environment, "temperature_c");
+        cJSON_AddNullToObject(environment, "humidity_percent");
+        cJSON_AddStringToObject(environment, "temperature_trend", "UNKNOWN");
+    }
     char *text = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     if (!text) return ESP_ERR_NO_MEM;
