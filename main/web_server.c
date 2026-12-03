@@ -396,6 +396,13 @@ static esp_err_t index_get(httpd_req_t *req)
 static esp_err_t status_get(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
+    bool compact = false;
+    char query[32] = {0};
+    char compact_value[8] = {0};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+        httpd_query_key_value(query, "compact", compact_value, sizeof(compact_value)) == ESP_OK) {
+        compact = strcmp(compact_value, "1") == 0;
+    }
     diagnostics_heap_t heap;
     diagnostics_get_heap(&heap);
     cJSON *root = cJSON_CreateObject();
@@ -467,8 +474,8 @@ static esp_err_t status_get(httpd_req_t *req)
     cJSON_AddStringToObject(root, "timezone", cfg->timezone);
     cJSON_AddNumberToObject(root, "max_schedules", APP_MAX_SCHEDULES);
     cJSON_AddNumberToObject(root, "max_schedules_per_target", APP_MAX_SCHEDULES_PER_TARGET);
-    cJSON *schedules = cJSON_AddArrayToObject(root, "schedules");
-    for (size_t i = 0; i < cfg->schedule_count && i < APP_MAX_SCHEDULES; ++i) {
+    cJSON *schedules = compact ? NULL : cJSON_AddArrayToObject(root, "schedules");
+    for (size_t i = 0; !compact && i < cfg->schedule_count && i < APP_MAX_SCHEDULES; ++i) {
         cJSON *entry = cJSON_CreateObject();
         cJSON_AddBoolToObject(entry, "enabled", cfg->schedules[i].enabled != 0);
         cJSON_AddNumberToObject(entry, "target", cfg->schedules[i].target);
@@ -490,8 +497,8 @@ static esp_err_t status_get(httpd_req_t *req)
     cJSON_AddNumberToObject(scheduler_json, "next_close", scheduler.next_schedule_epoch);
     cJSON_AddNumberToObject(scheduler_json, "last_action", scheduler.last_action_epoch);
     cJSON_AddStringToObject(scheduler_json, "last_result", scheduler.last_result);
-    cJSON *logs = cJSON_AddArrayToObject(scheduler_json, "logs");
-    for (size_t i = 0; i < scheduler.log_count; ++i) {
+    cJSON *logs = compact ? NULL : cJSON_AddArrayToObject(scheduler_json, "logs");
+    for (size_t i = 0; !compact && i < scheduler.log_count; ++i) {
         cJSON *log = cJSON_CreateObject();
         cJSON_AddNumberToObject(log, "epoch", scheduler.logs[i].epoch);
         cJSON_AddNumberToObject(log, "schedule_index", scheduler.logs[i].schedule_index);
@@ -628,11 +635,12 @@ static esp_err_t status_get(httpd_req_t *req)
     cJSON_AddNumberToObject(ir_schedule, "slot_mask", ir.schedule.slot_mask);
 #endif
     char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    if (!text) return ESP_ERR_NO_MEM;
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     esp_err_t err = httpd_resp_sendstr(req, text);
     free(text);
-    cJSON_Delete(root);
     return err;
 }
 
@@ -896,6 +904,13 @@ static void add_extension_module_json(cJSON *parent, const char *name,
 static esp_err_t extensions_get(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
+    bool compact = false;
+    char query[32] = {0};
+    char compact_value[8] = {0};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+        httpd_query_key_value(query, "compact", compact_value, sizeof(compact_value)) == ESP_OK) {
+        compact = strcmp(compact_value, "1") == 0;
+    }
     extension_manager_snapshot_t snapshot;
     extension_manager_get_snapshot(&snapshot);
     cJSON *root = cJSON_CreateObject();
@@ -929,8 +944,9 @@ static esp_err_t extensions_get(httpd_req_t *req)
     for (size_t i = 0; i < 5; ++i) {
         cJSON_AddItemToArray(calibration, cJSON_CreateNumber(snapshot.bh1750.calibration_lux[i]));
     }
-    cJSON *bh_history = cJSON_AddArrayToObject(bh, "history");
-    for (size_t i = 0; i < snapshot.bh1750.history_count; ++i) {
+    cJSON_AddNumberToObject(bh, "history_count", snapshot.bh1750.history_count);
+    cJSON *bh_history = compact ? NULL : cJSON_AddArrayToObject(bh, "history");
+    for (size_t i = 0; !compact && i < snapshot.bh1750.history_count; ++i) {
         cJSON *sample = cJSON_CreateObject();
         cJSON_AddNumberToObject(sample, "uptime_ms", snapshot.bh1750.history[i].uptime_ms);
         cJSON_AddNumberToObject(sample, "lux", snapshot.bh1750.history[i].value_1);
@@ -943,8 +959,9 @@ static esp_err_t extensions_get(httpd_req_t *req)
     cJSON_AddNumberToObject(sht, "humidity_percent", snapshot.sht31.humidity_percent);
     cJSON_AddStringToObject(sht, "temperature_trend", snapshot.sht31.temperature_trend ?: "UNKNOWN");
     cJSON_AddNumberToObject(sht, "sample_period_seconds", snapshot.sht31.sample_period_seconds);
-    cJSON *sht_history = cJSON_AddArrayToObject(sht, "history");
-    for (size_t i = 0; i < snapshot.sht31.history_count; ++i) {
+    cJSON_AddNumberToObject(sht, "history_count", snapshot.sht31.history_count);
+    cJSON *sht_history = compact ? NULL : cJSON_AddArrayToObject(sht, "history");
+    for (size_t i = 0; !compact && i < snapshot.sht31.history_count; ++i) {
         cJSON *sample = cJSON_CreateObject();
         cJSON_AddNumberToObject(sample, "uptime_ms", snapshot.sht31.history[i].uptime_ms);
         cJSON_AddNumberToObject(sample, "temperature_c", snapshot.sht31.history[i].value_1);
@@ -952,11 +969,11 @@ static esp_err_t extensions_get(httpd_req_t *req)
         cJSON_AddItemToArray(sht_history, sample);
     }
     char *text = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     esp_err_t err = text ? httpd_resp_sendstr(req, text) : ESP_ERR_NO_MEM;
     free(text);
-    cJSON_Delete(root);
     return err;
 }
 
@@ -1127,8 +1144,8 @@ static esp_err_t rainmaker_onboarding_post(httpd_req_t *req)
     if (!snapshot.modules[EXTENSION_MODULE_RAINMAKER].running) {
         return send_json_error(req, "409 Conflict", "RainMaker is not running");
     }
-    if (snapshot.rainmaker.claimed) {
-        return send_json_error(req, "409 Conflict", "RainMaker account is already mapped");
+    if (snapshot.modules[EXTENSION_MODULE_RAINMAKER].online) {
+        return send_json_error(req, "409 Conflict", "RainMaker is already online");
     }
     if (snapshot.rainmaker.onboarding_active) {
         return httpd_resp_sendstr(req,
@@ -1209,6 +1226,13 @@ static void add_rf433_frame_json(cJSON *parent, const char *name,
 static esp_err_t rf433_status_get(httpd_req_t *req)
 {
     if (!authorized(req)) return ESP_OK;
+    bool compact = false;
+    char query[32] = {0};
+    char compact_value[8] = {0};
+    if (httpd_req_get_url_query_str(req, query, sizeof(query)) == ESP_OK &&
+        httpd_query_key_value(query, "compact", compact_value, sizeof(compact_value)) == ESP_OK) {
+        compact = strcmp(compact_value, "1") == 0;
+    }
     rf433_status_t status;
     rf433_manager_get_status(&status);
     cJSON *root = cJSON_CreateObject();
@@ -1235,7 +1259,7 @@ static esp_err_t rf433_status_get(httpd_req_t *req)
     cJSON_AddNumberToObject(root, "last_action_uptime_ms", status.last_action_uptime_ms);
     cJSON_AddNumberToObject(root, "last_command_id", status.last_command_id);
     cJSON_AddStringToObject(root, "last_error", status.last_error);
-    add_rf433_frame_json(root, "last_frame", &status.last_frame, true);
+    add_rf433_frame_json(root, "last_frame", &status.last_frame, !compact);
     add_rf433_frame_json(root, "candidate", &status.candidate, false);
     cJSON *remotes = cJSON_AddArrayToObject(root, "remotes");
     for (uint8_t index = 0; index < RF433_REMOTE_COUNT; ++index) {

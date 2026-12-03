@@ -242,7 +242,11 @@ static void sync_task(void *arg)
             sync_light_state(&s_devices[i]);
         }
         int64_t now = uptime_ms();
-        if (s_control.environment_available && now - last_report_ms >= SENSOR_REPORT_PERIOD_MS) {
+        portENTER_CRITICAL(&s_lock);
+        bool online = s_status.online;
+        portEXIT_CRITICAL(&s_lock);
+        if (online && s_control.environment_available &&
+            now - last_report_ms >= SENSOR_REPORT_PERIOD_MS) {
             report_environment();
             last_report_ms = now;
         }
@@ -373,7 +377,11 @@ esp_err_t rainmaker_extension_start_user_mapping(char *user_id, char *secret_key
 
 esp_err_t rainmaker_extension_start_onboarding(void)
 {
-    if (!s_status.running || s_status.claimed) return ESP_ERR_INVALID_STATE;
+    /* A completed user-mapping marker does not prove that the replacement
+     * board still has a usable RainMaker client certificate. If MQTT is
+     * offline, keep BLE Assisted Claiming available as a non-destructive
+     * repair path. */
+    if (!s_status.running || s_status.online) return ESP_ERR_INVALID_STATE;
     esp_err_t err = rainmaker_onboarding_start(s_control.save_wifi);
     if (err != ESP_OK) set_error("RainMaker BLE onboarding could not start");
     return err;

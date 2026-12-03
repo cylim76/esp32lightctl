@@ -10,11 +10,10 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILDS = [
-    *(f"build-quality-stage{stage}" for stage in range(1, 6)),
-    *(f"build-quality-variant-{variant}" for variant in
-      ("CORE", "CORE_SENSOR", "CORE_CLOUD", "FULL")),
-]
+# Local quality builds intentionally retain only the currently supported
+# diagnostic image and production image.  Historical Stage 1-4 and variant
+# build directories are reproducible CI artefacts, not local prerequisites.
+BUILDS = ["build-quality-stage5", "build-quality-full"]
 
 
 def main() -> int:
