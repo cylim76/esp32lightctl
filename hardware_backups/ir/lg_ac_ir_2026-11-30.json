@@ -1,0 +1,974 @@
+{
+  "format": "esp32lightctl-ir-backup",
+  "format_version": 1,
+  "created_utc": "2026-11-30T13:17:14.424347+00:00",
+  "source_device": "ESP32-C6",
+  "source_partition": {
+    "name": "ir_data",
+    "offset_hex": "0x381000",
+    "size_hex": "0x10000"
+  },
+  "source_nvs_sha256": "b1f171e70e018559737c4efb3ac752a012f344d77c83979230f57344c8b25cd1",
+  "contains_secrets": false,
+  "profiles": [
+    {
+      "role": "off",
+      "label": "关闭（两台空调共用）",
+      "command_semantics": "explicit_off",
+      "protocol": "LG_LIKE_28BIT_UNCONFIRMED",
+      "protocol_id": 1,
+      "decoded_value_hex": "0x08a00311",
+      "duration_count": 59,
+      "total_duration_us": 49809,
+      "resolution_hz": 1000000,
+      "carrier_hz_configured": 38000,
+      "carrier_measured": false,
+      "carrier_note": "Configured/estimated value; a demodulating receiver cannot measure the actual carrier",
+      "duty_percent": 33,
+      "mark_level": 0,
+      "idle_level": 1,
+      "durations_us": [
+        8838,
+        4149,
+        522,
+        1565,
+        497,
+        543,
+        489,
+        539,
+        496,
+        538,
+        497,
+        1577,
+        489,
+        540,
+        486,
+        548,
+        494,
+        541,
+        512,
+        1576,
+        497,
+        1577,
+        497,
+        540,
+        497,
+        544,
+        496,
+        538,
+        496,
+        543,
+        489,
+        540,
+        496,
+        549,
+        471,
+        554,
+        493,
+        553,
+        497,
+        541,
+        496,
+        541,
+        486,
+        555,
+        493,
+        1579,
+        504,
+        537,
+        497,
+        1572,
+        497,
+        536,
+        486,
+        554,
+        495,
+        548,
+        490,
+        1587,
+        512
+      ],
+      "sequence": [
+        {
+          "type": "space",
+          "duration_us": 8838
+        },
+        {
+          "type": "mark",
+          "duration_us": 4149
+        },
+        {
+          "type": "space",
+          "duration_us": 522
+        },
+        {
+          "type": "mark",
+          "duration_us": 1565
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 543
+        },
+        {
+          "type": "space",
+          "duration_us": 489
+        },
+        {
+          "type": "mark",
+          "duration_us": 539
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        },
+        {
+          "type": "mark",
+          "duration_us": 538
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 1577
+        },
+        {
+          "type": "space",
+          "duration_us": 489
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 486
+        },
+        {
+          "type": "mark",
+          "duration_us": 548
+        },
+        {
+          "type": "space",
+          "duration_us": 494
+        },
+        {
+          "type": "mark",
+          "duration_us": 541
+        },
+        {
+          "type": "space",
+          "duration_us": 512
+        },
+        {
+          "type": "mark",
+          "duration_us": 1576
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 1577
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 544
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        },
+        {
+          "type": "mark",
+          "duration_us": 538
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        },
+        {
+          "type": "mark",
+          "duration_us": 543
+        },
+        {
+          "type": "space",
+          "duration_us": 489
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        },
+        {
+          "type": "mark",
+          "duration_us": 549
+        },
+        {
+          "type": "space",
+          "duration_us": 471
+        },
+        {
+          "type": "mark",
+          "duration_us": 554
+        },
+        {
+          "type": "space",
+          "duration_us": 493
+        },
+        {
+          "type": "mark",
+          "duration_us": 553
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 541
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        },
+        {
+          "type": "mark",
+          "duration_us": 541
+        },
+        {
+          "type": "space",
+          "duration_us": 486
+        },
+        {
+          "type": "mark",
+          "duration_us": 555
+        },
+        {
+          "type": "space",
+          "duration_us": 493
+        },
+        {
+          "type": "mark",
+          "duration_us": 1579
+        },
+        {
+          "type": "space",
+          "duration_us": 504
+        },
+        {
+          "type": "mark",
+          "duration_us": 537
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 1572
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 536
+        },
+        {
+          "type": "space",
+          "duration_us": 486
+        },
+        {
+          "type": "mark",
+          "duration_us": 554
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 548
+        },
+        {
+          "type": "space",
+          "duration_us": 490
+        },
+        {
+          "type": "mark",
+          "duration_us": 1587
+        },
+        {
+          "type": "space",
+          "duration_us": 512
+        }
+      ],
+      "esp32lightctl_crc32_hex": "0x1a8dc230",
+      "blob_sha256": "dc03caf91ebec8a2996bbe8f6c0c2b2871ff1430bad38587343f809dde73b247",
+      "raw_blob_base64": "NUNSSQEAOwBAQg8AcJQAACEAAAABAAAAEQOgCJHCAACGIjUQCgIdBvEBHwLpARsC8AEaAvEBKQbpARwC5gEkAu4BHQIAAigG8QEpBvEBHALxASAC8AEaAvABHwLpARwC8AElAtcBKgLtASkC8QEdAvABHQLmASsC7QErBvgBGQLxASQG8QEYAuYBKgLvASQC6gEzBgACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADDCjRo="
+    },
+    {
+      "role": "cool_on",
+      "label": "制冷开机场景（完整状态）",
+      "command_semantics": "full_state_on_scene",
+      "protocol": "LG_LIKE_28BIT_UNCONFIRMED",
+      "protocol_id": 1,
+      "decoded_value_hex": "0x0f2d0011",
+      "duration_count": 59,
+      "total_duration_us": 52930,
+      "resolution_hz": 1000000,
+      "carrier_hz_configured": 38000,
+      "carrier_measured": false,
+      "carrier_note": "Configured/estimated value; a demodulating receiver cannot measure the actual carrier",
+      "duty_percent": 33,
+      "mark_level": 0,
+      "idle_level": 1,
+      "durations_us": [
+        8853,
+        4159,
+        519,
+        1546,
+        513,
+        542,
+        479,
+        553,
+        505,
+        537,
+        479,
+        1590,
+        497,
+        545,
+        489,
+        551,
+        489,
+        527,
+        512,
+        538,
+        485,
+        546,
+        504,
+        540,
+        485,
+        546,
+        505,
+        539,
+        496,
+        546,
+        489,
+        533,
+        504,
+        546,
+        490,
+        1596,
+        478,
+        538,
+        502,
+        1592,
+        484,
+        1569,
+        511,
+        539,
+        495,
+        1587,
+        469,
+        575,
+        484,
+        545,
+        502,
+        1562,
+        504,
+        1582,
+        495,
+        1569,
+        503,
+        1576,
+        496
+      ],
+      "sequence": [
+        {
+          "type": "space",
+          "duration_us": 8853
+        },
+        {
+          "type": "mark",
+          "duration_us": 4159
+        },
+        {
+          "type": "space",
+          "duration_us": 519
+        },
+        {
+          "type": "mark",
+          "duration_us": 1546
+        },
+        {
+          "type": "space",
+          "duration_us": 513
+        },
+        {
+          "type": "mark",
+          "duration_us": 542
+        },
+        {
+          "type": "space",
+          "duration_us": 479
+        },
+        {
+          "type": "mark",
+          "duration_us": 553
+        },
+        {
+          "type": "space",
+          "duration_us": 505
+        },
+        {
+          "type": "mark",
+          "duration_us": 537
+        },
+        {
+          "type": "space",
+          "duration_us": 479
+        },
+        {
+          "type": "mark",
+          "duration_us": 1590
+        },
+        {
+          "type": "space",
+          "duration_us": 497
+        },
+        {
+          "type": "mark",
+          "duration_us": 545
+        },
+        {
+          "type": "space",
+          "duration_us": 489
+        },
+        {
+          "type": "mark",
+          "duration_us": 551
+        },
+        {
+          "type": "space",
+          "duration_us": 489
+        },
+        {
+          "type": "mark",
+          "duration_us": 527
+        },
+        {
+          "type": "space",
+          "duration_us": 512
+        },
+        {
+          "type": "mark",
+          "duration_us": 538
+        },
+        {
+          "type": "space",
+          "duration_us": 485
+        },
+        {
+          "type": "mark",
+          "duration_us": 546
+        },
+        {
+          "type": "space",
+          "duration_us": 504
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 485
+        },
+        {
+          "type": "mark",
+          "duration_us": 546
+        },
+        {
+          "type": "space",
+          "duration_us": 505
+        },
+        {
+          "type": "mark",
+          "duration_us": 539
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        },
+        {
+          "type": "mark",
+          "duration_us": 546
+        },
+        {
+          "type": "space",
+          "duration_us": 489
+        },
+        {
+          "type": "mark",
+          "duration_us": 533
+        },
+        {
+          "type": "space",
+          "duration_us": 504
+        },
+        {
+          "type": "mark",
+          "duration_us": 546
+        },
+        {
+          "type": "space",
+          "duration_us": 490
+        },
+        {
+          "type": "mark",
+          "duration_us": 1596
+        },
+        {
+          "type": "space",
+          "duration_us": 478
+        },
+        {
+          "type": "mark",
+          "duration_us": 538
+        },
+        {
+          "type": "space",
+          "duration_us": 502
+        },
+        {
+          "type": "mark",
+          "duration_us": 1592
+        },
+        {
+          "type": "space",
+          "duration_us": 484
+        },
+        {
+          "type": "mark",
+          "duration_us": 1569
+        },
+        {
+          "type": "space",
+          "duration_us": 511
+        },
+        {
+          "type": "mark",
+          "duration_us": 539
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 1587
+        },
+        {
+          "type": "space",
+          "duration_us": 469
+        },
+        {
+          "type": "mark",
+          "duration_us": 575
+        },
+        {
+          "type": "space",
+          "duration_us": 484
+        },
+        {
+          "type": "mark",
+          "duration_us": 545
+        },
+        {
+          "type": "space",
+          "duration_us": 502
+        },
+        {
+          "type": "mark",
+          "duration_us": 1562
+        },
+        {
+          "type": "space",
+          "duration_us": 504
+        },
+        {
+          "type": "mark",
+          "duration_us": 1582
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 1569
+        },
+        {
+          "type": "space",
+          "duration_us": 503
+        },
+        {
+          "type": "mark",
+          "duration_us": 1576
+        },
+        {
+          "type": "space",
+          "duration_us": 496
+        }
+      ],
+      "esp32lightctl_crc32_hex": "0x1eb1df25",
+      "blob_sha256": "60ea2ef3651a20b89ebc65703a7f51307039c76e5eda679367f926746fb4d9fc",
+      "raw_blob_base64": "NUNSSQEAOwBAQg8AcJQAACEAAAABAAAAEQAtD8LOAACVIj8QBwIKBgECHgLfASkC+QEZAt8BNgbxASEC6QEnAukBDwIAAhoC5QEiAvgBHALlASIC+QEbAvABIgLpARUC+AEiAuoBPAbeARoC9gE4BuQBIQb/ARsC7wEzBtUBPwLkASEC9gEaBvgBLgbvASEG9wEoBvABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACXfsR4="
+    },
+    {
+      "role": "heat_on",
+      "label": "制热开机场景（完整状态）",
+      "command_semantics": "full_state_on_scene",
+      "protocol": "LG_LIKE_28BIT_UNCONFIRMED",
+      "protocol_id": 1,
+      "decoded_value_hex": "0x0f2e2011",
+      "duration_count": 59,
+      "total_duration_us": 53948,
+      "resolution_hz": 1000000,
+      "carrier_hz_configured": 38000,
+      "carrier_measured": false,
+      "carrier_note": "Configured/estimated value; a demodulating receiver cannot measure the actual carrier",
+      "duty_percent": 33,
+      "mark_level": 0,
+      "idle_level": 1,
+      "durations_us": [
+        8844,
+        4155,
+        514,
+        1565,
+        495,
+        556,
+        479,
+        557,
+        477,
+        540,
+        495,
+        1586,
+        475,
+        556,
+        486,
+        551,
+        487,
+        537,
+        503,
+        540,
+        494,
+        553,
+        487,
+        562,
+        467,
+        545,
+        495,
+        547,
+        487,
+        1577,
+        495,
+        545,
+        486,
+        540,
+        494,
+        554,
+        487,
+        1560,
+        511,
+        1605,
+        450,
+        1613,
+        502,
+        548,
+        486,
+        1580,
+        495,
+        540,
+        495,
+        533,
+        504,
+        1601,
+        468,
+        1596,
+        502,
+        1566,
+        510,
+        1575,
+        495
+      ],
+      "sequence": [
+        {
+          "type": "space",
+          "duration_us": 8844
+        },
+        {
+          "type": "mark",
+          "duration_us": 4155
+        },
+        {
+          "type": "space",
+          "duration_us": 514
+        },
+        {
+          "type": "mark",
+          "duration_us": 1565
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 556
+        },
+        {
+          "type": "space",
+          "duration_us": 479
+        },
+        {
+          "type": "mark",
+          "duration_us": 557
+        },
+        {
+          "type": "space",
+          "duration_us": 477
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 1586
+        },
+        {
+          "type": "space",
+          "duration_us": 475
+        },
+        {
+          "type": "mark",
+          "duration_us": 556
+        },
+        {
+          "type": "space",
+          "duration_us": 486
+        },
+        {
+          "type": "mark",
+          "duration_us": 551
+        },
+        {
+          "type": "space",
+          "duration_us": 487
+        },
+        {
+          "type": "mark",
+          "duration_us": 537
+        },
+        {
+          "type": "space",
+          "duration_us": 503
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 494
+        },
+        {
+          "type": "mark",
+          "duration_us": 553
+        },
+        {
+          "type": "space",
+          "duration_us": 487
+        },
+        {
+          "type": "mark",
+          "duration_us": 562
+        },
+        {
+          "type": "space",
+          "duration_us": 467
+        },
+        {
+          "type": "mark",
+          "duration_us": 545
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 547
+        },
+        {
+          "type": "space",
+          "duration_us": 487
+        },
+        {
+          "type": "mark",
+          "duration_us": 1577
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 545
+        },
+        {
+          "type": "space",
+          "duration_us": 486
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 494
+        },
+        {
+          "type": "mark",
+          "duration_us": 554
+        },
+        {
+          "type": "space",
+          "duration_us": 487
+        },
+        {
+          "type": "mark",
+          "duration_us": 1560
+        },
+        {
+          "type": "space",
+          "duration_us": 511
+        },
+        {
+          "type": "mark",
+          "duration_us": 1605
+        },
+        {
+          "type": "space",
+          "duration_us": 450
+        },
+        {
+          "type": "mark",
+          "duration_us": 1613
+        },
+        {
+          "type": "space",
+          "duration_us": 502
+        },
+        {
+          "type": "mark",
+          "duration_us": 548
+        },
+        {
+          "type": "space",
+          "duration_us": 486
+        },
+        {
+          "type": "mark",
+          "duration_us": 1580
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 540
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        },
+        {
+          "type": "mark",
+          "duration_us": 533
+        },
+        {
+          "type": "space",
+          "duration_us": 504
+        },
+        {
+          "type": "mark",
+          "duration_us": 1601
+        },
+        {
+          "type": "space",
+          "duration_us": 468
+        },
+        {
+          "type": "mark",
+          "duration_us": 1596
+        },
+        {
+          "type": "space",
+          "duration_us": 502
+        },
+        {
+          "type": "mark",
+          "duration_us": 1566
+        },
+        {
+          "type": "space",
+          "duration_us": 510
+        },
+        {
+          "type": "mark",
+          "duration_us": 1575
+        },
+        {
+          "type": "space",
+          "duration_us": 495
+        }
+      ],
+      "esp32lightctl_crc32_hex": "0x25b6dd38",
+      "blob_sha256": "9b52a4cc6c0bba391b10a4df00dd67622786e214b252f197459248156249252e",
+      "raw_blob_base64": "NUNSSQEAOwBAQg8AcJQAACEAAAABAAAAESAuD7zSAACMIjsQAgIdBu8BLALfAS0C3QEcAu8BMgbbASwC5gEnAucBGQL3ARwC7gEpAucBMgLTASEC7wEjAucBKQbvASEC5gEcAu4BKgLnARgG/wFFBsIBTQb2ASQC5gEsBu8BHALvARUC+AFBBtQBPAb2AR4G/gEnBu8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADjdtiU="
+    }
+  ],
+  "replay_warning": "ON scenes restore the learned mode, temperature and fan settings. OFF is explicit, not toggle.",
+  "verification": "IR transmissions were observed from RMT; physical AC state is not independently confirmed."
+}

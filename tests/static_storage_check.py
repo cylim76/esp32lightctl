@@ -33,8 +33,8 @@ require("main/scheduler.c", "if (runtime_present[i]) continue")
 require("main/storage_manager.c", 'FACTORY_RESET_CONFIRMATION')
 require("main/storage_manager.c", 'nvs_get_stats')
 require("main/web_server.c", 'ERASE_ALL_USER_DATA')
-require("partitions.csv", "runtime_nvs")
-require("partitions_stage5.csv", "runtime_nvs")
+require("config/partitions/partitions.csv", "runtime_nvs")
+require("config/partitions/partitions_stage5.csv", "runtime_nvs")
 
 inventory = []
 pattern = re.compile(

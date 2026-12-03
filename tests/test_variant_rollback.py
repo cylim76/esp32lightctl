@@ -34,18 +34,18 @@ class FlashModel:
 
 
 def main() -> None:
-    partition_table = read("partitions_stage5.csv")
+    partition_table = read("config/partitions/partitions_stage5.csv")
     expected_order = [
         "nvs", "phy_init", "factory", "zb_storage", "zb_fct", "coredump",
         "runtime_nvs", "zigbee_nvs", "ir_data", "sensor_nvs", "cloud_nvs",
     ]
     positions = [partition_table.index(name) for name in expected_order]
     assert positions == sorted(positions)
-    assert 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_stage5.csv"' in read("sdkconfig.stage5")
+    assert 'CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="config/partitions/partitions_stage5.csv"' in read("config/sdkconfig.stage5")
     cmake = read("CMakeLists.txt")
     assert "sdkconfig.stage5" in cmake and "sdkconfig.variant.${_lightgw_variant_lower}" in cmake
     for variant in ("core", "core_sensor", "core_cloud", "full"):
-        assert (ROOT / f"sdkconfig.variant.{variant}").is_file()
+        assert (ROOT / "config" / f"sdkconfig.variant.{variant}").is_file()
     print("VARIANT_ROLLBACK PASS: stable partition table for all variants")
 
     manager = read("main/extension_manager.c")
@@ -77,7 +77,7 @@ def main() -> None:
     assert full_view["cloud_nvs"] == before["cloud_nvs"]
     print("SIMULATED PASS: CORE to FULL restores extension visibility without data loss")
 
-    rollback = read("ROLLBACK.md")
+    rollback = read("docs/architecture/ROLLBACK.md")
     assert "erase-flash" in rollback and "backup-full-8mb.bin" in rollback
     assert "不得执行 `erase-flash`" in rollback
     print("VARIANT_ROLLBACK PASS: destructive erase is explicitly prohibited")

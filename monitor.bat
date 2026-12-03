@@ -1,14 +1,17 @@
 @echo off
 setlocal
 set "PORT=%~1"
-set "STAGE=%~2"
+set "TARGET=%~2"
 if "%PORT%"=="" goto usage
-if "%STAGE%"=="" set "STAGE=1"
-if not "%STAGE%"=="1" if not "%STAGE%"=="2" if not "%STAGE%"=="3" if not "%STAGE%"=="4" if not "%STAGE%"=="5" goto usage
+if "%TARGET%"=="" set "TARGET=full"
+if /i "%TARGET%"=="full" set "BUILD_DIR=build-full"
+if /i "%TARGET%"=="stage5" set "BUILD_DIR=build-stage5"
+if "%TARGET%"=="5" set "BUILD_DIR=build-stage5"
+if not defined BUILD_DIR goto usage
 call "%~dp0load-idf-env.bat" || goto no_idf
 :have_idf
-if exist "build-stage%STAGE%\esp32c6_light_gateway.elf" (
-  idf.py -B build-stage%STAGE% -p %PORT% monitor
+if exist "%BUILD_DIR%\esp32c6_light_gateway.elf" (
+  idf.py -B "%BUILD_DIR%" -p %PORT% monitor
 ) else (
   echo No ELF build directory found; starting plain 115200-baud serial monitor.
   echo Press Ctrl+] to exit.
@@ -16,8 +19,8 @@ if exist "build-stage%STAGE%\esp32c6_light_gateway.elf" (
 )
 exit /b %errorlevel%
 :usage
-echo Usage: monitor.bat ^<COM port^> [stage]
-echo Example: monitor.bat COM7 1
+echo Usage: monitor.bat ^<COM port^> [full^|stage5]
+echo Example: monitor.bat COM9 full
 exit /b 2
 :no_idf
 echo ERROR: idf.py was not found. Install ESP-IDF under ESP32\tools or run export.bat first.

@@ -7,7 +7,7 @@ config = (Path(__file__).resolve().parents[1] / "main/app_config.h").read_text(e
 header = (Path(__file__).resolve().parents[1] / "main/zigbee_manager.h").read_text(encoding="utf-8")
 web = (Path(__file__).resolve().parents[1] / "main/web_server.c").read_text(encoding="utf-8")
 page = (Path(__file__).resolve().parents[1] / "main/web/index.html").read_text(encoding="utf-8")
-router = (Path(__file__).resolve().parents[1] / "router_firmware/main/router_main.c").read_text(encoding="utf-8")
+router = (Path(__file__).resolve().parents[1] / "router/main/router_main.c").read_text(encoding="utf-8")
 schedule_section_start = page.index('<section id="scheduleCard"')
 schedule_section = page[schedule_section_start:page.index("</section>", schedule_section_start)]
 

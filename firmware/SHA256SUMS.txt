@@ -1,22 +1,14 @@
-# ESP-IDF 5.5.1 / esp-zigbee-lib 1.6.8 / esp-zboss-lib 1.6.4 / mdns 1.14.1
-# Built 2026-11-03. BUILD ONLY; no hardware test has been performed.
+# ESP-IDF 5.5.4 / ESP Zigbee SDK 2.0.5
+# Gateway firmware built 2026-12-03. BUILD PASS; this exact build is NOT YET HARDWARE TESTED.
 
-aabd1c393d95422886a234faebe81105c8c6e35bf1c8ad934a9bb9227728fd27  stage1/esp32c6_light_gateway.bin
-11992af223d927a891e6b49430125273707e548335ba1357fdbfd63a18ada24b  stage1/bootloader.bin
-9087e0ba8008ce05983c896735c945801f3c34d4e4038528ddd619116765659b  stage1/partition-table.bin
+c4d389a42c464ed552198411c151dfb36c1172d7124cfc9d8bf86e51736dd768  stage5/bootloader.bin
+e95facafd81f00318173a1d123d0ff579117cfc7fc583efa4a33a9cbc0a3105c  stage5/partition-table.bin
+69f364c40d8634f12349ea36fa916e1b9f79bfd5e9296f2042b3e5f77cd3c076  stage5/esp32c6_light_gateway.bin
 
-57b706ca290158e81fc8ade896102ac71138b4198fe67f5206070aa7a464f81c  stage2/esp32c6_light_gateway.bin
-604d68e8ffb0950ecd0e7ded1a2db491af62a72aa54e305ec55ef0a0b89ac4c8  stage2/bootloader.bin
-9087e0ba8008ce05983c896735c945801f3c34d4e4038528ddd619116765659b  stage2/partition-table.bin
+e46b141f66ce7b081b8c02e636d8bd7ae86a8d5cb5329217e510bcf2e826afaa  full/bootloader.bin
+e95facafd81f00318173a1d123d0ff579117cfc7fc583efa4a33a9cbc0a3105c  full/partition-table.bin
+371dc70ce964f399f1ba9f8dd64a52455e7ed80cc413cf3bf84787ed223b7503  full/esp32c6_light_gateway.bin
 
-1dd589c476dde66ae8b60102b25088e0b4ef3adebec54f16d40145b0da65a622  stage3/esp32c6_light_gateway.bin
-d77fc765e7c488d927112eec4e821d2f9449422318b2eda08cae07c213aac584  stage3/bootloader.bin
-9087e0ba8008ce05983c896735c945801f3c34d4e4038528ddd619116765659b  stage3/partition-table.bin
-
-506c3e3e725eb5d6297612131953d8b7557912ab4f7fe0fa23a88136ac17c672  stage4/esp32c6_light_gateway.bin
-69caafe8258df2c8f59989cf92e55efc562278479708986d1af6cf0254329dd4  stage4/bootloader.bin
-9087e0ba8008ce05983c896735c945801f3c34d4e4038528ddd619116765659b  stage4/partition-table.bin
-
-683a732d8467a2e18babc439c0e067b392b325e290ffbd681d220f46cebc53c6  stage5/esp32c6_light_gateway.bin
-5637ab015a6e48a1f0073fa6ad9154a4550d2395d10b09946bfb2592ec2e3b5b  stage5/bootloader.bin
-6dd367ff748003acb40956e57db61022aea17713b9e482b97acaf317c069d962  stage5/partition-table.bin
+330420aba17931e3177ead517349b2a984e0f241467d49a6a0b02da058a470ca  router/bootloader.bin
+d5b5749234b698a3e37aa9f46cb028d64048e38d4a37cd98d4071e80e9095884  router/partition-table.bin
+f6583d6bda9e88030ef03ec06c5e367cd06cea98e784251aa003daff8e726fe5  router/esp32c6_zigbee_router.bin

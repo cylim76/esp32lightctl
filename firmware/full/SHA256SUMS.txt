@@ -1,0 +1,3 @@
+e46b141f66ce7b081b8c02e636d8bd7ae86a8d5cb5329217e510bcf2e826afaa  bootloader.bin
+e95facafd81f00318173a1d123d0ff579117cfc7fc583efa4a33a9cbc0a3105c  partition-table.bin
+371dc70ce964f399f1ba9f8dd64a52455e7ed80cc413cf3bf84787ed223b7503  esp32c6_light_gateway.bin

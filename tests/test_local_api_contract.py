@@ -6,7 +6,7 @@ auth = (root / "main/local_api_auth.c").read_text(encoding="utf-8")
 token = (root / "main/local_api_token.c").read_text(encoding="utf-8")
 page = (root / "main/web/index.html").read_text(encoding="utf-8")
 cmake = (root / "main/CMakeLists.txt").read_text(encoding="utf-8")
-docs = (root / "LOCAL_CONTROL_API.md").read_text(encoding="utf-8")
+docs = (root / "docs/guides/LOCAL_CONTROL_API.md").read_text(encoding="utf-8")
 
 for route in (
     "/api/local-api/info",

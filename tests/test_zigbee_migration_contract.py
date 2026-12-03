@@ -3,9 +3,9 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 manifest = (root / "main/idf_component.yml").read_text(encoding="utf-8")
-defaults = (root / "sdkconfig.defaults").read_text(encoding="utf-8")
-partitions = (root / "partitions.csv").read_text(encoding="utf-8")
-partitions_stage5 = (root / "partitions_stage5.csv").read_text(encoding="utf-8")
+defaults = (root / "config/sdkconfig.defaults").read_text(encoding="utf-8")
+partitions = (root / "config/partitions/partitions.csv").read_text(encoding="utf-8")
+partitions_stage5 = (root / "config/partitions/partitions_stage5.csv").read_text(encoding="utf-8")
 config = (root / "main/app_config.h").read_text(encoding="utf-8")
 migration = (root / "main/zigbee_nvram_migration.c").read_text(encoding="utf-8")
 manager = (root / "main/zigbee_manager.c").read_text(encoding="utf-8")

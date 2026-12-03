@@ -32,6 +32,8 @@ jobs:
       - run: python tests/test_rf433_contract.py
       - run: python tests/test_ci_workflow.py
       - run: python tests/test_delivery_docs.py
+      - run: python tests/test_docs_links.py
+      - run: python tests/test_release_artifacts.py
       - run: python tests/test_extension_runtime_contract.py
       - run: python tests/test_rainmaker_contract.py
       - run: python tests/simulate_time_scheduler.py
@@ -39,7 +41,7 @@ jobs:
 
   firmware:
     runs-on: ubuntu-latest
-    container: espressif/idf:v5.5.1
+    container: espressif/idf:v5.5.4
     strategy:
       fail-fast: false
       matrix:
@@ -63,7 +65,7 @@ jobs:
 
   c-tests-build:
     runs-on: ubuntu-latest
-    container: espressif/idf:v5.5.1
+    container: espressif/idf:v5.5.4
     steps:
       - uses: actions/checkout@v4
       - name: Build ESP32-C6 production C tests
@@ -76,7 +78,7 @@ jobs:
 
   c-tests-qemu:
     runs-on: ubuntu-latest
-    container: espressif/idf:v5.5.1
+    container: espressif/idf:v5.5.4
     steps:
       - uses: actions/checkout@v4
       - name: Install Espressif RISC-V QEMU

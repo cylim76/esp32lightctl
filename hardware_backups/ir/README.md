@@ -25,6 +25,6 @@
 重新从原始分区生成 JSON：
 
 ```bat
-call D:\RPA\esp-idf-5.5.1\export.bat
+call D:\RPA\ESP32\tools\esp-idf-5.5.4\export.bat
 python tools\export_ir_nvs.py hardware_backups\ir\lg_ac_ir_2026-11-30_nvs.bin hardware_backups\ir\lg_ac_ir_2026-11-30.json
 ```

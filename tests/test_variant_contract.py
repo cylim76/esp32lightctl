@@ -20,15 +20,15 @@ checks = {
     "extensions have independent namespaces": "bh1750_ext" in read("extensions/bh1750/include/bh1750_extension.h")
                                               and "sht31_ext" in read("extensions/sht31/include/sht31_extension.h")
                                               and "rainmaker_ext" in read("extensions/rainmaker/include/rainmaker_extension.h"),
-    "variant partitions preserve core order": read("partitions_stage5.csv").index("runtime_nvs")
-                                               < read("partitions_stage5.csv").index("sensor_nvs")
-                                               < read("partitions_stage5.csv").index("cloud_nvs"),
-    "all variant defaults exist": all((ROOT / f"sdkconfig.variant.{name}").is_file() for name in
+    "variant partitions preserve core order": read("config/partitions/partitions_stage5.csv").index("runtime_nvs")
+                                               < read("config/partitions/partitions_stage5.csv").index("sensor_nvs")
+                                               < read("config/partitions/partitions_stage5.csv").index("cloud_nvs"),
+    "all variant defaults exist": all((ROOT / "config" / f"sdkconfig.variant.{name}").is_file() for name in
                                        ("core", "core_sensor", "core_cloud", "full")),
-    "CORE disables optional modules": "CONFIG_LIGHTGW_VARIANT_CORE=y" in read("sdkconfig.variant.core")
-                                      and "CORE_SENSOR=y" not in read("sdkconfig.variant.core")
-                                      and "CORE_CLOUD=y" not in read("sdkconfig.variant.core")
-                                      and "VARIANT_FULL=y" not in read("sdkconfig.variant.core"),
+    "CORE disables optional modules": "CONFIG_LIGHTGW_VARIANT_CORE=y" in read("config/sdkconfig.variant.core")
+                                      and "CORE_SENSOR=y" not in read("config/sdkconfig.variant.core")
+                                      and "CORE_CLOUD=y" not in read("config/sdkconfig.variant.core")
+                                      and "VARIANT_FULL=y" not in read("config/sdkconfig.variant.core"),
     "component graph uses stable build property": "LIGHTGW_VARIANT_NAME" in read("CMakeLists.txt")
                                                    and "idf_build_get_property" in read("main/CMakeLists.txt"),
     "sensor components have separate Kconfig switches": "LIGHTGW_BH1750_EXTENSION" in read("main/Kconfig.projbuild")

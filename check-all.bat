@@ -24,11 +24,17 @@ python tests\test_ir_scene_contract.py || exit /b 1
 python tests\test_rf433_contract.py || exit /b 1
 python tests\test_ci_workflow.py || exit /b 1
 python tests\test_delivery_docs.py || exit /b 1
+python tests\test_docs_links.py || exit /b 1
+python tests\test_release_artifacts.py || exit /b 1
 python tests\test_extension_runtime_contract.py || exit /b 1
 python tests\test_rainmaker_contract.py || exit /b 1
 python tests\simulate_time_scheduler.py || exit /b 1
 
 if defined NODE_EXE goto have_node
+if exist "%~dp0..\..\tools\node-v22.23.5-win-x64\node.exe" (
+  set "NODE_EXE=%~dp0..\..\tools\node-v22.23.5-win-x64\node.exe"
+  goto have_node
+)
 if exist "%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" (
   set "NODE_EXE=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe"
   goto have_node
