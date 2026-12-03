@@ -86,12 +86,12 @@ GET /api/v1/status
 ## curl 示例
 
 ```bat
-curl -X POST http://192.168.1.197/api/v1/control ^
+curl -X POST http://192.168.1.195/api/v1/control ^
   -H "Content-Type: application/json" ^
   -H "X-LightGW-Token: YOUR_64_HEX_TOKEN" ^
   -d "{\"target\":\"all_lights\",\"action\":\"off\"}"
 
-curl http://192.168.1.197/api/v1/control/result?id=123 ^
+curl http://192.168.1.195/api/v1/control/result?id=123 ^
   -H "X-LightGW-Token: YOUR_64_HEX_TOKEN"
 ```
 
